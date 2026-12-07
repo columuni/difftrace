@@ -1,0 +1,615 @@
+/**
+ * DiffTrace WordPress admin styles.
+ * Loaded strictly on the Tools -> DiffTrace screen.
+ */
+
+.difftrace-wrap .difftrace-content {
+	margin-top: 16px;
+}
+
+.difftrace-scope-note {
+	margin: 12px 0;
+	color: #50575e;
+}
+
+.difftrace-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+.difftrace-filter-label {
+	font-weight: 600;
+	margin-left: 4px;
+}
+
+.difftrace-checkbox-inline {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 6px;
+}
+
+.difftrace-reset-link {
+	margin-left: 4px;
+}
+
+/* Inline diff bulk controls and expandable rows in History list */
+.difftrace-bulk-diff-controls[hidden],
+.difftrace-inline-diff-row[hidden],
+.difftrace-inline-toggle[hidden],
+.difftrace-diff-fallback-link[hidden] {
+	display: none !important;
+}
+
+.difftrace-wrap .tablenav.top {
+	height: auto;
+}
+
+.difftrace-bulk-diff-controls {
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding-top: 8px;
+	width: 100%;
+}
+
+.difftrace-bulk-diff-status {
+	margin: 0;
+}
+
+.difftrace-history-table.striped > tbody > tr.difftrace-history-row--odd {
+	background-color: #f6f7f7;
+}
+
+.difftrace-history-table.striped > tbody > tr.difftrace-history-row--even {
+	background-color: #ffffff;
+}
+
+.difftrace-history-table.striped > tbody > tr.difftrace-history-row.is-expanded {
+	background-color: #f0f6fc;
+}
+
+.difftrace-history-table.striped > tbody > tr.difftrace-inline-diff-row {
+	background-color: #ffffff;
+}
+
+.difftrace-history-table tbody td.difftrace-inline-diff-cell {
+	padding: 12px 16px;
+	background-color: #f9f9f9;
+	border-left: 4px solid #2271b1;
+	border-bottom: 1px solid #c3c4c7;
+}
+
+.difftrace-inline-diff-header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px 14px;
+	margin-bottom: 10px;
+}
+
+.difftrace-inline-diff-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+}
+
+.difftrace-inline-diff-mode-badge {
+	color: #50575e;
+	font-size: 12px;
+}
+
+.difftrace-inline-diff-tools {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.difftrace-diff-container--inline {
+	margin-bottom: 0;
+}
+
+.difftrace-code-viewer--inline {
+	max-height: 360px;
+	margin: 0;
+}
+
+.difftrace-inline-loading {
+	margin: 4px 0;
+	color: #50575e;
+}
+
+.difftrace-inline-error-box {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.difftrace-file-path,
+.difftrace-slug {
+	word-break: break-all;
+}
+
+.difftrace-meta-sub {
+	color: #50575e;
+	font-size: 12px;
+	margin-top: 3px;
+}
+
+.difftrace-row-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.difftrace-prev-stored-link {
+	width: 100%;
+	margin-top: 4px;
+}
+
+.difftrace-current-match {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 3px;
+	background-color: #f0f0f1;
+	border: 1px solid #c3c4c7;
+	color: #50575e;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+/* Accessible high-contrast event badges */
+.difftrace-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 3px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.4;
+	border: 1px solid transparent;
+}
+
+.difftrace-badge--baseline {
+	background-color: #f0f0f1;
+	border-color: #c3c4c7;
+	color: #2c3338;
+}
+
+.difftrace-badge--added {
+	background-color: #edfaef;
+	border-color: #007017;
+	color: #00450c;
+}
+
+.difftrace-badge--modified {
+	background-color: #f0f6fc;
+	border-color: #135e96;
+	color: #0a4b78;
+}
+
+.difftrace-badge--deleted {
+	background-color: #fcf0f1;
+	border-color: #b32d2e;
+	color: #8a2424;
+}
+
+/* Danger button styles */
+.button.difftrace-button-danger {
+	background-color: #b32d2e;
+	border-color: #8a2424;
+	color: #ffffff;
+}
+
+.button.difftrace-button-danger:hover,
+.button.difftrace-button-danger:focus {
+	background-color: #8a2424;
+	border-color: #691c1c;
+	color: #ffffff;
+}
+
+.button.difftrace-button-danger:disabled {
+	background-color: #d69d9e !important;
+	border-color: #c28788 !important;
+	color: #ffffff !important;
+	cursor: not-allowed;
+}
+
+.button.difftrace-button-danger-outline {
+	border-color: #b32d2e;
+	color: #8a2424;
+}
+
+.button.difftrace-button-danger-outline:hover,
+.button.difftrace-button-danger-outline:focus {
+	background-color: #fcf0f1;
+	border-color: #8a2424;
+	color: #691c1c;
+}
+
+/* Diff & Restore subpages */
+.difftrace-subpage-header {
+	margin-bottom: 14px;
+}
+
+.difftrace-compare-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	padding: 12px;
+	margin-bottom: 16px;
+}
+
+.difftrace-meta-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 16px;
+	margin-bottom: 16px;
+}
+
+.difftrace-meta-card,
+.difftrace-summary-card,
+.difftrace-action-panel,
+.difftrace-panel {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	padding: 16px;
+	margin-bottom: 16px;
+}
+
+.difftrace-meta-card h3,
+.difftrace-summary-card h3,
+.difftrace-action-panel h3,
+.difftrace-panel h2 {
+	margin-top: 0;
+}
+
+.difftrace-meta-list {
+	display: grid;
+	grid-template-columns: 140px 1fr;
+	gap: 6px 12px;
+	margin: 0;
+}
+
+.difftrace-meta-list dt {
+	font-weight: 600;
+	color: #2c3338;
+}
+
+.difftrace-meta-list dd {
+	margin: 0;
+	word-break: break-all;
+}
+
+/* Diff display mode toolbar */
+.difftrace-diff-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px 16px;
+	margin-bottom: 10px;
+}
+
+.difftrace-diff-mode-note {
+	margin: 0;
+	color: #50575e;
+}
+
+.difftrace-diff-mode-switch {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+/* WordPress core Text_Diff container enhancements */
+.difftrace-diff-container {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	overflow-x: auto;
+	margin-bottom: 16px;
+}
+
+.difftrace-diff-container:focus-visible,
+.difftrace-code-viewer:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+.difftrace-hash-details summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+.difftrace-hash-details summary::-webkit-details-marker {
+	display: none;
+}
+
+.difftrace-hash-full {
+	display: block;
+	margin-top: 4px;
+	word-break: break-all;
+	font-size: 12px;
+}
+
+.difftrace-diff-container table.diff {
+	width: 100%;
+	min-width: 640px;
+	border-collapse: collapse;
+	table-layout: fixed;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 13px;
+}
+
+.difftrace-diff-container table.diff col.diffsplit.left,
+.difftrace-diff-container table.diff col.diffsplit.right {
+	width: 50%;
+}
+
+.difftrace-diff-container table.diff th {
+	background: #f6f7f7;
+	border-bottom: 1px solid #c3c4c7;
+	padding: 8px 10px;
+	text-align: left;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.difftrace-diff-container table.diff.is-split-view thead th {
+	width: 50%;
+}
+
+.difftrace-diff-container table.diff.is-split-view thead th:nth-child(2) {
+	border-left: 1px solid #dcdcde;
+}
+
+.difftrace-diff-container table.diff tbody td {
+	position: relative;
+	padding: 4px 10px 4px 28px;
+	vertical-align: top;
+	white-space: pre-wrap;
+	word-break: break-word;
+	tab-size: 4;
+	-moz-tab-size: 4;
+	line-height: 1.5;
+	background-color: #ffffff;
+	color: #2c3338;
+	box-sizing: border-box;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.difftrace-diff-container table.diff.is-split-view tbody td:nth-child(2) {
+	border-left: 1px solid #dcdcde;
+}
+
+.difftrace-diff-container table.diff td.diff-deletedline {
+	background-color: #fcf0f1;
+	color: #2c3338;
+}
+
+.difftrace-diff-container table.diff td.diff-addedline {
+	background-color: #edfaef;
+	color: #2c3338;
+}
+
+.difftrace-diff-container table.diff td.diff-deletedline .dashicons,
+.difftrace-diff-container table.diff td.diff-addedline .dashicons {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	padding: 0;
+	font-size: 16px;
+	line-height: 1;
+	pointer-events: none;
+}
+
+.difftrace-diff-container table.diff td.diff-deletedline .dashicons {
+	color: #b32d2e;
+}
+
+.difftrace-diff-container table.diff td.diff-addedline .dashicons {
+	color: #007017;
+}
+
+.difftrace-diff-container table.diff td.diff-deletedline del {
+	background-color: #f8c6ca;
+	text-decoration: none;
+}
+
+.difftrace-diff-container table.diff td.diff-addedline ins {
+	background-color: #b8e6bf;
+	text-decoration: none;
+}
+
+.difftrace-diff-container table.diff tbody tr.difftrace-diff-hunk td {
+	padding: 6px 12px;
+	background-color: #f0f6fc;
+	color: #50575e;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 12px;
+	font-weight: 600;
+	white-space: normal;
+	border-top: 1px solid #dcdcde;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.difftrace-code-viewer {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	padding: 14px;
+	overflow-x: auto;
+	max-height: 540px;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 13px;
+	line-height: 1.5;
+	tab-size: 4;
+	-moz-tab-size: 4;
+	white-space: pre;
+}
+
+/* Callout boxes */
+.difftrace-callout {
+	background: #ffffff;
+	border: 1px solid #c3c4c7;
+	border-left-width: 4px;
+	padding: 12px 16px;
+	margin-bottom: 16px;
+}
+
+.difftrace-callout h3 {
+	margin-top: 0;
+}
+
+.difftrace-callout ul {
+	list-style: disc;
+	margin-left: 20px;
+	margin-bottom: 0;
+}
+
+.difftrace-callout--info {
+	border-left-color: #2271b1;
+}
+
+.difftrace-callout--warning {
+	border-left-color: #dba617;
+}
+
+.difftrace-callout--danger {
+	border-left-color: #b32d2e;
+	background-color: #fcf0f1;
+}
+
+.difftrace-action-label {
+	display: inline-block;
+	padding: 4px 10px;
+	border-radius: 3px;
+	font-weight: 600;
+}
+
+.difftrace-action-label--create {
+	background: #edfaef;
+	color: #00450c;
+}
+
+.difftrace-action-label--overwrite {
+	background: #fcf9e8;
+	color: #614200;
+}
+
+.difftrace-action-label--delete {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.difftrace-preview-diff {
+	margin-bottom: 16px;
+}
+
+.difftrace-preview-diff summary {
+	cursor: pointer;
+	font-weight: 600;
+	padding: 8px 0;
+}
+
+.difftrace-delete-confirm {
+	background: #fcf0f1;
+	border: 1px solid #b32d2e;
+	padding: 12px;
+	margin-bottom: 12px;
+}
+
+/* Settings & Scan tab */
+.difftrace-settings-grid {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 16px;
+	max-width: 960px;
+}
+
+.difftrace-status-table {
+	margin: 12px 0;
+}
+
+.difftrace-status-table th {
+	width: 220px;
+}
+
+.difftrace-theme-option {
+	display: block;
+	margin: 6px 0;
+}
+
+.difftrace-scope-box {
+	border-top: 1px solid #dcdcde;
+	padding-top: 12px;
+	margin-top: 16px;
+}
+
+.difftrace-scope-box ul,
+.difftrace-scan-errors ul {
+	list-style: disc;
+	margin-left: 20px;
+}
+
+.difftrace-scan-errors {
+	background: #fcf0f1;
+	border-left: 4px solid #b32d2e;
+	padding: 10px 14px;
+	margin: 12px 0;
+}
+
+.difftrace-progress-wrap {
+	margin: 12px 0;
+}
+
+.difftrace-progress-bar-outer {
+	width: 100%;
+	height: 14px;
+	background: #dcdcde;
+	border-radius: 7px;
+	overflow: hidden;
+}
+
+.difftrace-progress-bar-inner {
+	height: 100%;
+	background: #2271b1;
+	transition: width 0.2s ease;
+}
+
+/* Prevent WordPress mobile list-table rules from hiding nested inline diff tables */
+@media screen and (max-width: 782px) {
+	.difftrace-history-table tr.difftrace-inline-diff-row td.difftrace-inline-diff-cell {
+		display: block !important;
+		width: auto !important;
+		padding: 10px 12px !important;
+	}
+
+	.difftrace-history-table tr.difftrace-inline-diff-row td.difftrace-inline-diff-cell::before {
+		display: none !important;
+		content: none !important;
+	}
+
+	.difftrace-history-table .difftrace-diff-container table.diff td,
+	.difftrace-history-table .difftrace-diff-container table.diff th {
+		display: table-cell !important;
+	}
+
+	.difftrace-history-table .difftrace-diff-container table.diff td::before,
+	.difftrace-history-table .difftrace-diff-container table.diff th::before {
+		display: none !important;
+		content: none !important;
+	}
+}

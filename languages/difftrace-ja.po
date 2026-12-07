@@ -1,0 +1,1254 @@
+# Japanese translation for DiffTrace.
+# Copyright (C) 2026 DiffTrace
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: DiffTrace 0.1.0\n"
+"POT-Creation-Date: 2026-12-07 12:51+0000\n"
+"PO-Revision-Date: 2026-12-07 12:51+0000\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: difftrace\n"
+
+#. Description of the plugin
+#: difftrace.php:4
+msgid "Track WordPress theme file changes, inspect diffs with WordPress core tools, and safely restore previous versions."
+msgstr "WordPressテーマファイルの変更を検知し、WordPress標準の差分機能で確認して安全に復元できるプラグインです。"
+
+#: includes/admin/class-admin-page.php:135
+msgid "Settings"
+msgstr "設定"
+
+#: includes/admin/class-admin-page.php:160
+#: includes/admin/class-admin-page.php:161
+#: includes/admin/class-admin-page.php:259
+msgid "DiffTrace"
+msgstr "DiffTrace"
+
+#: includes/admin/class-admin-page.php:205
+msgid "Starting scan..."
+msgstr "スキャンを開始しています..."
+
+#. translators: 1: Processed files count, 2: Total files count.
+#: includes/admin/class-admin-page.php:207
+msgid "Scanning theme files: %1$d / %2$d..."
+msgstr "テーマファイルをスキャン中: %1$d / %2$d..."
+
+#: includes/admin/class-admin-page.php:208
+msgid "Checking deleted files and finalizing scan..."
+msgstr "削除ファイルを確認し、スキャンを完了処理しています..."
+
+#: includes/admin/class-admin-page.php:209
+msgid "Scan completed. Reloading status..."
+msgstr "スキャンが完了しました。画面を更新しています..."
+
+#: includes/admin/class-admin-page.php:210
+msgid "Scan completed with some read errors. Reloading status..."
+msgstr "一部の読み取りエラーを伴いスキャンが完了しました。画面を更新しています..."
+
+#: includes/admin/class-admin-page.php:211
+msgid "Scan failed due to a communication or server error."
+msgstr "通信またはサーバーエラーによりスキャンに失敗しました。"
+
+#: includes/admin/class-admin-page.php:212
+msgid "Loading diff..."
+msgstr "差分を読み込んでいます..."
+
+#. translators: 1: Loaded diffs count, 2: Total diffs count.
+#: includes/admin/class-admin-page.php:214
+msgid "Loading diffs: %1$d / %2$d..."
+msgstr "差分を読み込み中: %1$d / %2$d..."
+
+#. translators: %d: Number of expanded diffs.
+#: includes/admin/class-admin-page.php:216
+msgid "Expanded %d diffs."
+msgstr "%d件の差分を表示しています。"
+
+#: includes/admin/class-admin-page.php:217
+#: includes/admin/class-admin-page.php:589
+msgid "Failed to load diff."
+msgstr "差分の読み込みに失敗しました。"
+
+#: includes/admin/class-admin-page.php:218
+msgid "Retry"
+msgstr "再試行"
+
+#: includes/admin/class-admin-page.php:219
+#: includes/admin/class-history-list.php:502
+msgid "Open Diff"
+msgstr "差分を開く"
+
+#: includes/admin/class-admin-page.php:220
+#: includes/admin/class-history-list.php:503
+msgid "Collapse"
+msgstr "折りたたむ"
+
+#: includes/admin/class-admin-page.php:231
+msgid "You do not have permission to access this page."
+msgstr "このページへアクセスする権限がありません。"
+
+#: includes/admin/class-admin-page.php:264
+msgid "DiffTrace sections"
+msgstr "DiffTrace セクション"
+
+#: includes/admin/class-admin-page.php:270
+msgid "History"
+msgstr "履歴一覧"
+
+#: includes/admin/class-admin-page.php:277
+msgid "Settings & Scan"
+msgstr "設定・スキャン"
+
+#: includes/admin/class-admin-page.php:307
+#: includes/admin/class-admin-page.php:343
+#: includes/admin/class-admin-page.php:384
+msgid "You do not have permission to perform this action."
+msgstr "この操作を実行する権限がありません。"
+
+#: includes/admin/class-admin-page.php:331
+msgid "Settings saved."
+msgstr "設定を保存しました。"
+
+#: includes/admin/class-admin-page.php:352
+#: includes/admin/class-admin-page.php:483
+msgid "Invalid revision ID."
+msgstr "無効な履歴IDです。"
+
+#: includes/admin/class-admin-page.php:359
+msgid "Please check the confirmation box before deleting the file from the server."
+msgstr "サーバーからファイルを削除する前に、確認チェックボックスにチェックを入れてください。"
+
+#: includes/admin/class-admin-page.php:372
+msgid "Restore failed."
+msgstr "復元に失敗しました。"
+
+#: includes/admin/class-admin-page.php:391
+msgid "Could not start scan."
+msgstr "スキャンを開始できませんでした。"
+
+#: includes/admin/class-admin-page.php:397
+#: includes/admin/class-admin-page.php:420
+msgid "Scan completed."
+msgstr "スキャンが完了しました。"
+
+#: includes/admin/class-admin-page.php:404
+msgid "Scan failed."
+msgstr "スキャンに失敗しました。"
+
+#. translators: 1: Processed files, 2: Total files.
+#: includes/admin/class-admin-page.php:413
+msgid "Partial scan batch completed (%1$d / %2$d). Remaining files will continue via background schedule, or enable JavaScript for interactive progress."
+msgstr "スキャンの一部を処理しました（%1$d / %2$d）。残りのファイルは定期処理で続行されます。進捗表示付きで完了させるにはJavaScriptを有効にしてください。"
+
+#: includes/admin/class-admin-page.php:432
+#: includes/admin/class-admin-page.php:450
+#: includes/admin/class-admin-page.php:471
+msgid "Permission denied."
+msgstr "権限がありません。"
+
+#: includes/admin/class-admin-page.php:488
+#: includes/admin/class-diff-view.php:74
+msgid "The requested revision could not be found."
+msgstr "指定された履歴が見つかりませんでした。"
+
+#. translators: 1: Previous revision ID, 2: Target revision ID.
+#: includes/admin/class-admin-page.php:531
+msgid "Comparing #%1$d → #%2$d"
+msgstr "比較: #%1$d → #%2$d"
+
+#. translators: %d: Revision ID.
+#: includes/admin/class-admin-page.php:538
+msgid "Single revision (#%d)"
+msgstr "単一版（#%d）"
+
+#: includes/admin/class-admin-page.php:558
+#: includes/admin/class-diff-view.php:199
+msgid "Showing all lines in the file."
+msgstr "ファイルのすべての行を表示しています。"
+
+#: includes/admin/class-admin-page.php:559
+#: includes/admin/class-diff-view.php:200
+msgid "Showing changes with 3 lines of context."
+msgstr "変更箇所と前後3行を表示しています。"
+
+#: includes/admin/class-admin-page.php:576
+#: includes/admin/class-diff-view.php:210
+msgid "Changes only (±3 lines)"
+msgstr "変更箇所のみ（前後3行）"
+
+#: includes/admin/class-admin-page.php:577
+#: includes/admin/class-diff-view.php:217
+msgid "Show all lines"
+msgstr "すべて表示"
+
+#: includes/admin/class-admin-page.php:583
+msgid "Open Full Comparison"
+msgstr "詳細比較ページを開く"
+
+#: includes/admin/class-admin-page.php:595
+#: includes/admin/class-diff-view.php:221
+msgid "File comparison table"
+msgstr "ファイル差分比較表"
+
+#: includes/admin/class-admin-page.php:602
+#: includes/admin/class-diff-view.php:228
+msgid "Stored file content"
+msgstr "保存されているファイル内容"
+
+#: includes/admin/class-admin-page.php:781
+msgid "Invalid request method."
+msgstr "無効なリクエスト方法です。"
+
+#: includes/admin/class-admin-page.php:797
+msgid "Initial Baseline Scan Needed:"
+msgstr "初回スキャン（基準状態の作成）が必要です:"
+
+#: includes/admin/class-admin-page.php:798
+msgid "One or more monitored themes do not have a baseline snapshot yet. Run a scan from the Settings & Scan tab to create the initial baseline. Changes made before the first scan cannot be retrieved."
+msgstr "まだ初回基準が作成されていない監視対象テーマがあります。「設定・スキャン」タブからスキャンを実行して基準状態を作成してください。初回スキャン以前の変更履歴は取得できません。"
+
+#: includes/admin/class-admin-page.php:801
+msgid "Open Settings & Scan"
+msgstr "設定・スキャンを開く"
+
+#: includes/admin/class-admin-page.php:813
+msgid "File Modifications Disabled (DISALLOW_FILE_MODS):"
+msgstr "ファイル変更が禁止されています（DISALLOW_FILE_MODS）:"
+
+#: includes/admin/class-admin-page.php:814
+msgid "DISALLOW_FILE_MODS is enabled in this environment. Scan-based change detection and diff inspection remain active, while file restoration is disabled for safety."
+msgstr "現在の環境では DISALLOW_FILE_MODS が有効になっています。スキャン経由の変更検知と差分確認は動作しますが、安全のためファイル復元は無効化されています。"
+
+#: includes/admin/class-admin-page.php:822
+msgid "Theme File Editor Disabled:"
+msgstr "テーマファイルエディターは無効です:"
+
+#: includes/admin/class-admin-page.php:823
+msgid "The WordPress Theme File Editor is currently disabled in this environment. Scan-based change detection and restoration are running normally."
+msgstr "現在の環境ではWordPressのテーマファイルエディターが無効化されています。スキャン経由の変更検知および復元機能は通常どおり動作中です。"
+
+#: includes/admin/class-admin-page.php:839
+msgid "Scope: DiffTrace tracks server-side theme files only. Block theme Site Editor customizations stored in the database (templates, template parts, Global Styles) are not monitored."
+msgstr "対象範囲: DiffTrace はサーバー上のテーマファイルのみを監視・復元します。ブロックテーマの「サイトエディター」によるデータベース上のカスタマイズ（テンプレート・テンプレートパーツ・グローバルスタイル等）は対象外です。"
+
+#: includes/admin/class-admin-page.php:865
+msgid "Manual Scan & Status"
+msgstr "手動スキャンと実行状況"
+
+#: includes/admin/class-admin-page.php:877
+msgid "Scan Now"
+msgstr "今すぐスキャン"
+
+#: includes/admin/class-admin-page.php:880
+msgid "A scan is currently in progress."
+msgstr "現在スキャンを実行中です。"
+
+#: includes/admin/class-admin-page.php:889
+msgid "Theme scan progress"
+msgstr "テーマスキャンの進捗"
+
+#: includes/admin/class-admin-page.php:903
+msgid "Last Scan Time"
+msgstr "最終スキャン日時"
+
+#: includes/admin/class-admin-page.php:910
+msgid "No scans have been run yet."
+msgstr "まだスキャンは実行されていません。"
+
+#: includes/admin/class-admin-page.php:916
+msgid "Last Scan Result"
+msgstr "最終スキャン結果"
+
+#. translators: 1: Processed files, 2: Baseline count, 3: Added count, 4: Modified count, 5: Deleted count, 6: Error count.
+#: includes/admin/class-admin-page.php:926
+msgid "Files: %1$d | Baseline: %2$d | Added: %3$d | Modified: %4$d | Deleted: %5$d | Errors: %6$d"
+msgstr "対象ファイル: %1$d | 初回基準: %2$d | 追加: %3$d | 変更: %4$d | 削除: %5$d | エラー: %6$d"
+
+#: includes/admin/class-admin-page.php:943
+msgid "Next Scheduled Scan"
+msgstr "次回定期スキャン予定"
+
+#: includes/admin/class-admin-page.php:947
+#: includes/class-settings.php:263
+msgid "Disabled (manual scan only)"
+msgstr "無効（手動スキャンのみ）"
+
+#: includes/admin/class-admin-page.php:952
+msgid "Not scheduled"
+msgstr "未予約"
+
+#: includes/admin/class-admin-page.php:962
+msgid "Last Scan Errors / Failure Reasons"
+msgstr "最終スキャンのエラー・失敗理由"
+
+#: includes/admin/class-admin-page.php:983
+msgid "Note: Scheduled scans rely on WP-Cron and may not run at the exact scheduled time depending on site traffic. If a file is changed multiple times between scans, intermediate versions between scans are not recorded."
+msgstr "注記: 定期スキャンは WordPress のスケジュール機能（WP-Cron）を使用するため、アクセス状況により予定時刻どおりに実行されない場合があります。また、スキャン間に複数回変更された場合、その途中の版は記録されません。"
+
+#: includes/admin/class-admin-page.php:988
+msgid "Monitoring & Retention Settings"
+msgstr "監視・保存設定"
+
+#: includes/admin/class-admin-page.php:997
+#: includes/admin/class-admin-page.php:1000
+msgid "Monitored Themes"
+msgstr "監視するテーマ"
+
+#: includes/admin/class-admin-page.php:1002
+msgid "The active theme (and its parent theme, if applicable) is always monitored automatically. You may also monitor additional installed themes:"
+msgstr "有効なテーマ（および親テーマがある場合その親テーマ）は常に自動で監視されます。必要に応じて他のインストール済みテーマも追加できます:"
+
+#: includes/admin/class-admin-page.php:1022
+msgid "(Active / Parent — always monitored)"
+msgstr "（有効／親テーマ・常時監視）"
+
+#: includes/admin/class-admin-page.php:1032
+msgid "Scheduled Scan Interval"
+msgstr "定期スキャン間隔"
+
+#: includes/admin/class-admin-page.php:1047
+msgid "History Retention Period (Days)"
+msgstr "履歴の保存期間（日数）"
+
+#: includes/admin/class-admin-page.php:1059
+msgid "days"
+msgstr "日間"
+
+#: includes/admin/class-admin-page.php:1061
+msgid "Older revisions and unreferenced snapshots are pruned daily. The latest active revision for each file is always protected to maintain an accurate baseline."
+msgstr "保存期間を過ぎた古い履歴と未参照のスナップショットは1日1回自動削除されます。正確な基準を保つため、現在存在する各ファイルの最新1件は常に保護されます。"
+
+#: includes/admin/class-admin-page.php:1068
+msgid "Maximum Snapshot File Size (KB)"
+msgstr "1ファイルあたりの最大保存サイズ（KB）"
+
+#: includes/admin/class-admin-page.php:1080
+msgid "KB (100 KB – 10,240 KB / Default: 1,024 KB = 1 MB)"
+msgstr "KB（100 KB 〜 10,240 KB / 初期値: 1,024 KB = 1 MB）"
+
+#: includes/admin/class-admin-page.php:1082
+msgid "Files larger than this limit are still detected when changed, with the size limit reason recorded, but their contents are not stored for diffing or restoration."
+msgstr "この上限を超えるファイルも変更検知の結果と制限理由は記録されますが、差分表示や復元のためのファイル内容は保存されません。"
+
+#: includes/admin/class-admin-page.php:1089
+msgid "History Items Per Page"
+msgstr "履歴一覧の表示件数"
+
+#: includes/admin/class-admin-page.php:1101
+msgid "items (10 – 100 / Default: 20)"
+msgstr "件（10 〜 100件 / 初期値: 20件）"
+
+#: includes/admin/class-admin-page.php:1103
+msgid "Controls how many revision entries are shown per page in the History list. Larger values may take longer when using \"Expand all diffs\"."
+msgstr "履歴一覧で1ページあたりに表示する履歴の件数を設定します。件数を大きくすると「すべて開く」実行時の読み込みに時間がかかる場合があります。"
+
+#: includes/admin/class-admin-page.php:1110
+msgid "Save Settings"
+msgstr "設定を保存"
+
+#: includes/admin/class-admin-page.php:1114
+msgid "Monitoring Scope & Exclusions"
+msgstr "監視対象と除外ルール"
+
+#: includes/admin/class-admin-page.php:1116
+msgid "Only theme files stored on the server are monitored and restorable."
+msgstr "監視および復元の対象はサーバー上のテーマファイルのみです。"
+
+#: includes/admin/class-admin-page.php:1117
+msgid "Block theme Site Editor edits saved in the WordPress database (templates, template parts, Global Styles) are outside the scope of DiffTrace."
+msgstr "ブロックテーマの「サイトエディター」によるデータベース上の編集内容（テンプレート・パーツ・グローバルスタイル等）は DiffTrace の対象外です。"
+
+#: includes/admin/class-admin-page.php:1118
+msgid "Symbolic links, paths outside theme directories, temporary restore files (.difftrace-tmp-*), and .git / .svn / .hg / node_modules / .DS_Store / Thumbs.db / desktop.ini are automatically excluded."
+msgstr "シンボリックリンク、テーマディレクトリー外を指すパス、復元用一時ファイル（.difftrace-tmp-*）、および .git / .svn / .hg / node_modules / .DS_Store / Thumbs.db / desktop.ini は自動で除外されます。"
+
+#: includes/admin/class-admin-page.php:1176
+msgid "Running"
+msgstr "実行中"
+
+#: includes/admin/class-admin-page.php:1177
+msgid "Completed"
+msgstr "完了"
+
+#: includes/admin/class-admin-page.php:1178
+msgid "Completed with read errors"
+msgstr "完了（一部読み取りエラーあり）"
+
+#: includes/admin/class-admin-page.php:1179
+msgid "Failed"
+msgstr "失敗"
+
+#: includes/admin/class-diff-view.php:75
+#: includes/admin/class-diff-view.php:116
+#: includes/admin/class-restore-view.php:64
+#: includes/admin/class-restore-view.php:169
+msgid "Back to History"
+msgstr "履歴一覧へ戻る"
+
+#. translators: 1: Theme slug, 2: File relative path.
+#: includes/admin/class-diff-view.php:124
+msgid "Diff: %1$s / %2$s"
+msgstr "差分確認: %1$s / %2$s"
+
+#: includes/admin/class-diff-view.php:143
+msgid "Left (Compare From):"
+msgstr "左側（比較元）:"
+
+#: includes/admin/class-diff-view.php:146
+msgid "— None (Single revision view) —"
+msgstr "— なし（単一版を表示） —"
+
+#: includes/admin/class-diff-view.php:149
+#: includes/admin/class-diff-view.php:287
+#: includes/class-diff-service.php:288
+msgid "Current file on server"
+msgstr "サーバー上の現在のファイル"
+
+#: includes/admin/class-diff-view.php:158
+msgid "Right (Target Revision):"
+msgstr "右側（対象の版）:"
+
+#: includes/admin/class-diff-view.php:167
+msgid "Compare"
+msgstr "比較する"
+
+#: includes/admin/class-diff-view.php:170
+msgid "Compare with Current Server File"
+msgstr "現在のサーバーファイルと比較"
+
+#: includes/admin/class-diff-view.php:176
+msgid "Left Version"
+msgstr "左側の版"
+
+#: includes/admin/class-diff-view.php:179
+msgid "Right Version (Selected)"
+msgstr "右側の版（選択中）"
+
+#: includes/admin/class-diff-view.php:204
+msgid "Diff display mode"
+msgstr "差分の表示範囲"
+
+#: includes/admin/class-diff-view.php:286
+msgid "Revision"
+msgstr "履歴ID"
+
+#: includes/admin/class-diff-view.php:289
+#: includes/admin/class-history-list.php:127
+msgid "Date & Time"
+msgstr "日時"
+
+#: includes/admin/class-diff-view.php:292
+msgid "Change / Source"
+msgstr "変更種別 ／ 変更元"
+
+#: includes/admin/class-diff-view.php:305
+msgid "File Size"
+msgstr "ファイルサイズ"
+
+#: includes/admin/class-diff-view.php:311
+msgid "N/A (file deleted)"
+msgstr "なし（削除状態）"
+
+#: includes/admin/class-diff-view.php:316
+msgid "Checksum (SHA-256)"
+msgstr "チェックサム（SHA-256）"
+
+#: includes/admin/class-diff-view.php:322
+msgid "(Show full)"
+msgstr "（全文を表示）"
+
+#: includes/admin/class-diff-view.php:347
+msgid "Restore This Revision"
+msgstr "この版への復元"
+
+#: includes/admin/class-diff-view.php:356
+msgid "Proceed to Restore Confirmation (Create File)"
+msgstr "復元確認へ進む（ファイル新規作成）"
+
+#: includes/admin/class-diff-view.php:357
+msgid "Proceed to Restore Confirmation (Overwrite File)"
+msgstr "復元確認へ進む（ファイル上書き）"
+
+#: includes/admin/class-diff-view.php:358
+msgid "Proceed to Restore Confirmation (Delete File)"
+msgstr "復元確認へ進む（ファイル削除）"
+
+#: includes/admin/class-diff-view.php:359
+msgid "Proceed to Restore Confirmation"
+msgstr "復元確認へ進む"
+
+#: includes/admin/class-diff-view.php:370
+msgid "Looking to recover the deleted file instead?"
+msgstr "削除されたファイルを取り戻したいですか？"
+
+#. translators: %d: Previous saved revision ID.
+#: includes/admin/class-diff-view.php:376
+msgid "Open restore confirmation for previous saved version (#%d)"
+msgstr "直前の内容が保存されている版（#%d）の復元確認を開く"
+
+#: includes/admin/class-history-list.php:128
+#: includes/admin/class-restore-view.php:122
+msgid "Theme"
+msgstr "テーマ"
+
+#: includes/admin/class-history-list.php:129
+msgid "File"
+msgstr "ファイル"
+
+#: includes/admin/class-history-list.php:130
+msgid "Change"
+msgstr "変更"
+
+#: includes/admin/class-history-list.php:131
+msgid "Source"
+msgstr "変更元"
+
+#: includes/admin/class-history-list.php:132
+msgid "Actions"
+msgstr "操作"
+
+#: includes/admin/class-history-list.php:257
+msgid "No change revisions found. Baseline entries are hidden by default — check \"Show baseline entries\" to view initial scan snapshots, or run a scan from the Settings tab."
+msgstr "変更履歴はまだありません。初回基準は初期状態で非表示になっています。初回スキャンの基準一覧を見るには「初回基準を表示」にチェックを入れるか、「設定・スキャン」タブからスキャンを実行してください。"
+
+#: includes/admin/class-history-list.php:261
+msgid "No matching theme file revisions were found."
+msgstr "条件に一致するテーマファイル履歴が見つかりませんでした。"
+
+#: includes/admin/class-history-list.php:277
+msgid "Filter by theme"
+msgstr "テーマで絞り込み"
+
+#: includes/admin/class-history-list.php:279
+msgid "All themes"
+msgstr "すべてのテーマ"
+
+#: includes/admin/class-history-list.php:287
+msgid "Filter by change type"
+msgstr "変更種別で絞り込み"
+
+#: includes/admin/class-history-list.php:289
+msgid "All change types"
+msgstr "すべての変更種別"
+
+#: includes/admin/class-history-list.php:290
+#: includes/class-diff-service.php:367
+msgid "Baseline"
+msgstr "初回基準"
+
+#: includes/admin/class-history-list.php:291
+#: includes/class-diff-service.php:368
+msgid "Added"
+msgstr "追加"
+
+#: includes/admin/class-history-list.php:292
+#: includes/class-diff-service.php:369
+msgid "Modified"
+msgstr "変更"
+
+#: includes/admin/class-history-list.php:293
+#: includes/class-diff-service.php:370
+msgid "Deleted"
+msgstr "削除"
+
+#: includes/admin/class-history-list.php:296
+msgid "Filter by source"
+msgstr "変更元で絞り込み"
+
+#: includes/admin/class-history-list.php:298
+msgid "All sources"
+msgstr "すべての変更元"
+
+#: includes/admin/class-history-list.php:299
+#: includes/class-diff-service.php:383
+msgid "Theme Editor"
+msgstr "テーマエディター"
+
+#: includes/admin/class-history-list.php:300
+#: includes/class-diff-service.php:384
+msgid "Scan"
+msgstr "スキャン"
+
+#: includes/admin/class-history-list.php:301
+#: includes/class-diff-service.php:385
+msgid "Restore"
+msgstr "復元"
+
+#: includes/admin/class-history-list.php:302
+#: includes/class-diff-service.php:386
+msgid "Pre-restore backup"
+msgstr "復元前保存"
+
+#: includes/admin/class-history-list.php:305
+msgid "From"
+msgstr "開始日"
+
+#: includes/admin/class-history-list.php:308
+msgid "To"
+msgstr "終了日"
+
+#: includes/admin/class-history-list.php:311
+msgid "Search file path"
+msgstr "ファイルパスを検索"
+
+#: includes/admin/class-history-list.php:312
+msgid "File path..."
+msgstr "ファイル名・パスで検索..."
+
+#: includes/admin/class-history-list.php:316
+msgid "Show baseline entries"
+msgstr "初回基準を表示"
+
+#: includes/admin/class-history-list.php:319
+msgid "Filter"
+msgstr "絞り込み"
+
+#: includes/admin/class-history-list.php:322
+msgid "Reset"
+msgstr "リセット"
+
+#: includes/admin/class-history-list.php:331
+msgid "Inline diff controls"
+msgstr "差分の一括開閉"
+
+#: includes/admin/class-history-list.php:335
+msgid "Expand all diffs"
+msgstr "すべて開く"
+
+#: includes/admin/class-history-list.php:338
+msgid "Collapse all diffs"
+msgstr "すべて折りたたむ"
+
+#: includes/admin/class-history-list.php:418
+msgid "Binary"
+msgstr "バイナリー"
+
+#: includes/admin/class-history-list.php:421
+msgid "Size limit exceeded (no snapshot)"
+msgstr "サイズ上限超過（内容未保存）"
+
+#. translators: %d: Source revision ID.
+#: includes/admin/class-history-list.php:426
+msgid "Restored from #%d"
+msgstr "#%d から復元"
+
+#: includes/admin/class-history-list.php:484
+msgid "View Details"
+msgstr "詳細を見る"
+
+#: includes/admin/class-history-list.php:485
+msgid "View Diff"
+msgstr "差分を見る"
+
+#. translators: 1: File relative path, 2: Revision ID.
+#: includes/admin/class-history-list.php:489
+msgid "View details for %1$s (revision #%2$d)"
+msgstr "%1$s（履歴 #%2$d）の詳細を見る"
+
+#. translators: 1: File relative path, 2: Revision ID.
+#: includes/admin/class-history-list.php:495
+msgid "View diff for %1$s (revision #%2$d)"
+msgstr "%1$s（履歴 #%2$d）の差分を見る"
+
+#: includes/admin/class-history-list.php:501
+msgid "Open Details"
+msgstr "詳細を開く"
+
+#. translators: 1: File relative path, 2: Revision ID.
+#: includes/admin/class-history-list.php:507
+msgid "Open inline details for %1$s (revision #%2$d)"
+msgstr "%1$s（履歴 #%2$d）の詳細をこの場で開く"
+
+#. translators: 1: File relative path, 2: Revision ID.
+#: includes/admin/class-history-list.php:513
+msgid "Open inline diff for %1$s (revision #%2$d)"
+msgstr "%1$s（履歴 #%2$d）の差分をこの場で開く"
+
+#: includes/admin/class-history-list.php:538
+msgid "Matches current file"
+msgstr "現在と一致（復元不要）"
+
+#. translators: 1: File relative path, 2: Revision ID.
+#: includes/admin/class-history-list.php:543
+msgid "Restore content of %1$s from revision #%2$d"
+msgstr "%1$s を履歴 #%2$d の内容で復元する"
+
+#: includes/admin/class-history-list.php:551
+msgid "Restore This Content"
+msgstr "この版の内容で復元"
+
+#: includes/admin/class-history-list.php:556
+msgid "Matches current state (no file)"
+msgstr "現在と一致（ファイルなし）"
+
+#. translators: 1: File relative path, 2: Revision ID.
+#: includes/admin/class-history-list.php:561
+msgid "Revert %1$s to deleted state (delete file) from revision #%2$d"
+msgstr "%1$s を履歴 #%2$d の削除状態（ファイル削除）に戻す"
+
+#: includes/admin/class-history-list.php:569
+msgid "Revert to Deleted State (Delete File)"
+msgstr "この時点の状態（ファイル削除）に戻す"
+
+#. translators: 1: File relative path, 2: Previous saved revision ID.
+#: includes/admin/class-history-list.php:584
+msgid "Recover previous saved version of %1$s (revision #%2$d)"
+msgstr "%1$s の直前の保存版（履歴 #%2$d）を確認・復元する"
+
+#. translators: %d: Previous revision ID with saved content.
+#: includes/admin/class-history-list.php:595
+msgid "Recover previous saved version (#%d)"
+msgstr "直前の保存版（#%d）を確認・復元"
+
+#: includes/admin/class-history-list.php:602
+msgid "Restore unavailable"
+msgstr "復元不可"
+
+#: includes/admin/class-restore-view.php:67
+msgid "Confirm Restore"
+msgstr "復元の確認"
+
+#: includes/admin/class-restore-view.php:71
+msgid "Revision not found."
+msgstr "履歴が見つかりませんでした。"
+
+#: includes/admin/class-restore-view.php:84
+msgid "Need to recover the deleted file instead?"
+msgstr "削除されたファイルを取り戻したい場合はこちら"
+
+#. translators: 1: Selected deleted revision ID, 2: Previous revision ID, 3: Date/time of previous saved version.
+#: includes/admin/class-restore-view.php:90
+msgid "The selected revision (#%1$d) represents a deleted state. If you want to bring the file back, use the previous saved version (#%2$d from %3$s) instead."
+msgstr "選択された履歴（#%1$d）は「ファイルが存在しない（削除）状態」の記録です。削除されたファイルを取り戻したい場合は、直前の内容がある版（#%2$d・%3$s）を使用してください。"
+
+#. translators: %d: Previous revision ID.
+#: includes/admin/class-restore-view.php:104
+msgid "Switch to Previous Saved Version (#%d)"
+msgstr "直前の保存版（#%d）へ切り替える"
+
+#: includes/admin/class-restore-view.php:111
+msgid "Inspect Diff Before Deletion"
+msgstr "削除前の差分を確認する"
+
+#: includes/admin/class-restore-view.php:118
+msgid "Target File & Action Summary"
+msgstr "対象ファイルと実行内容の確認"
+
+#: includes/admin/class-restore-view.php:126
+msgid "File Path"
+msgstr "ファイルパス"
+
+#: includes/admin/class-restore-view.php:130
+msgid "Target Revision"
+msgstr "復元先の版"
+
+#: includes/admin/class-restore-view.php:134
+msgid "Current State on Server"
+msgstr "現在のサーバー上の状態"
+
+#. translators: %s: Formatted file size.
+#: includes/admin/class-restore-view.php:141
+msgid "File exists (%s)"
+msgstr "ファイルが存在します（%s）"
+
+#: includes/admin/class-restore-view.php:147
+msgid "File does not currently exist on the server"
+msgstr "現在サーバー上にファイルは存在しません"
+
+#: includes/admin/class-restore-view.php:152
+msgid "Action to Execute"
+msgstr "実行される処理"
+
+#: includes/admin/class-restore-view.php:182
+msgid "Warning: This Operation Will Delete the File from the Server"
+msgstr "警告: この操作によりサーバーからファイルが削除されます"
+
+#: includes/admin/class-restore-view.php:183
+msgid "Please Review Before Executing Restore"
+msgstr "復元を実行する前に内容をご確認ください"
+
+#: includes/admin/class-restore-view.php:199
+msgid "Preview Changes Against Current Server File"
+msgstr "現在のサーバーファイルとの差分を事前確認する"
+
+#: includes/admin/class-restore-view.php:200
+msgid "Preview diff against current server file"
+msgstr "現在のサーバーファイルとの差分プレビュー"
+
+#: includes/admin/class-restore-view.php:219
+msgid "I understand that this will delete the file from the server and automatically save its current state to history first."
+msgstr "サーバーからファイルが削除されること、および直前の状態が「復元前保存」として履歴へ自動保存されることを理解しました。"
+
+#: includes/admin/class-restore-view.php:235
+msgid "Execute Restore (Create File)"
+msgstr "復元を実行（新規作成）"
+
+#: includes/admin/class-restore-view.php:236
+msgid "Execute Restore (Overwrite File)"
+msgstr "復元を実行（上書き）"
+
+#: includes/admin/class-restore-view.php:237
+msgid "Execute Restore (Delete File from Server)"
+msgstr "復元を実行（サーバーから削除）"
+
+#: includes/admin/class-restore-view.php:238
+msgid "Execute Restore"
+msgstr "復元を実行"
+
+#: includes/admin/class-restore-view.php:244
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: includes/admin/class-restore-view.php:259
+msgid "Create new file (current missing state recorded as pre-restore backup)"
+msgstr "ファイルを新規作成する（現在のファイル不在状態も「復元前保存」として履歴に記録されます）"
+
+#: includes/admin/class-restore-view.php:260
+msgid "Overwrite existing file (pre-restore backup saved automatically)"
+msgstr "既存ファイルを上書きする（直前の状態は自動保存されます）"
+
+#: includes/admin/class-restore-view.php:261
+msgid "Delete file from server (pre-restore backup saved automatically)"
+msgstr "サーバーからファイルを削除する（直前の状態は自動保存されます）"
+
+#: includes/admin/class-restore-view.php:262
+msgid "No change required (already matches)"
+msgstr "変更不要（すでに同じ状態です）"
+
+#: includes/admin/class-restore-view.php:263
+msgid "Unavailable"
+msgstr "実行不可"
+
+#. translators: 1: Left file line range, 2: Right file line range.
+#: includes/class-diff-renderer.php:143
+msgid "… Unchanged lines omitted — Left lines %1$s / Right lines %2$s"
+msgstr "… 変更のない行を省略 — 左 %1$s行目 ／ 右 %2$s行目"
+
+#. translators: 1: Left file line range, 2: Right file line range.
+#: includes/class-diff-renderer.php:151
+msgid "Left lines %1$s / Right lines %2$s"
+msgstr "左 %1$s行目 ／ 右 %2$s行目"
+
+#: includes/class-diff-renderer.php:194
+msgid "… Remaining unchanged lines omitted"
+msgstr "… 以降の未変更行を省略"
+
+#: includes/class-diff-service.php:78
+#: includes/class-diff-service.php:193
+#: includes/class-restorer.php:73
+msgid "The selected revision could not be found."
+msgstr "選択された履歴が見つかりませんでした。"
+
+#: includes/class-diff-service.php:85
+msgid "The comparison revision could not be found."
+msgstr "比較対象の履歴が見つかりませんでした。"
+
+#: includes/class-diff-service.php:92
+msgid "Cannot compare revisions from different theme files."
+msgstr "異なるテーマファイルの履歴同士は比較できません。"
+
+#: includes/class-diff-service.php:119
+msgid "One or both revisions exceeded the maximum snapshot size limit, so text diff is unavailable."
+msgstr "比較対象の一方または両方が最大保存サイズ上限を超えているため、テキスト差分を表示できません。"
+
+#: includes/class-diff-service.php:137
+msgid "Binary file: both selected revisions have identical content."
+msgstr "バイナリーファイル: 選択された2つの版の内容は一致しています。"
+
+#: includes/class-diff-service.php:138
+msgid "Binary file: change detected. Text diff is not available for binary files."
+msgstr "バイナリーファイル: 変更を検知しました。バイナリーファイルの内容差分は表示できません。"
+
+#: includes/class-diff-service.php:154
+msgid "No textual differences between the selected revisions."
+msgstr "選択された2つの版にテキスト上の差分はありません。"
+
+#: includes/class-diff-service.php:168
+msgid "Only line endings (CRLF/LF) differ between the selected revisions."
+msgstr "選択された2つの版は改行コード（CRLF/LF）のみ異なります。"
+
+#: includes/class-diff-service.php:226
+msgid "Could not read current file on server."
+msgstr "サーバー上の現在のファイルを読み取れませんでした。"
+
+#: includes/class-diff-service.php:248
+msgid "Either the selected revision or the current server file exceeds the maximum size limit, so text diff is unavailable."
+msgstr "選択された版または現在のサーバーファイルが最大保存サイズ上限を超えているため、テキスト差分を表示できません。"
+
+#: includes/class-diff-service.php:266
+msgid "Binary file: the selected revision matches the current file on the server."
+msgstr "バイナリーファイル: 選択された版とサーバー上の現在のファイルは一致しています。"
+
+#: includes/class-diff-service.php:267
+msgid "Binary file: content differs from the current file on the server. Text diff is not available."
+msgstr "バイナリーファイル: サーバー上の現在のファイルと内容が異なります。テキスト差分は表示できません。"
+
+#: includes/class-diff-service.php:281
+msgid "The selected revision is identical to the current file on the server."
+msgstr "選択された版はサーバー上の現在のファイルと完全に一致しています。"
+
+#: includes/class-diff-service.php:295
+msgid "Only line endings (CRLF/LF) differ from the current file on the server."
+msgstr "サーバー上の現在のファイルとは改行コード（CRLF/LF）のみ異なります。"
+
+#. translators: 1: Revision ID, 2: Formatted date/time, 3: Event type, 4: Source.
+#: includes/class-diff-service.php:324
+msgid "#%1$d — %2$s (%3$s / %4$s)"
+msgstr "#%1$d — %2$s（%3$s ／ %4$s）"
+
+#: includes/class-diff-service.php:387
+msgid "Current file"
+msgstr "現在のファイル"
+
+#: includes/class-diff-service.php:447
+msgid "Failed to load snapshot."
+msgstr "スナップショットの読み込みに失敗しました。"
+
+#: includes/class-diff-service.php:478
+msgid "This revision exceeded the maximum snapshot size limit. Only change detection metadata is available."
+msgstr "この版は最大保存サイズ上限を超えたため、変更検知の情報のみ記録されています。"
+
+#: includes/class-diff-service.php:492
+msgid "Binary file: change detected. Text view and diff are not available."
+msgstr "バイナリーファイル: 変更を検知しました。テキスト表示および差分表示はできません。"
+
+#: includes/class-diff-service.php:506
+msgid "This revision represents a state where the file did not exist on the server."
+msgstr "この版はサーバー上にファイルが存在しない（削除された）状態を表しています。"
+
+#: includes/class-diff-service.php:507
+msgid "Showing the stored text content of this revision without a comparison target."
+msgstr "比較対象を指定せず、この版に保存されているテキスト内容を表示しています。"
+
+#. translators: 1: Actual file size, 2: Configured maximum size.
+#: includes/class-editor-tracker.php:274
+#: includes/class-scanner.php:454
+msgid "File size (%1$s) exceeds the maximum snapshot size limit (%2$s). Content was not stored."
+msgstr "ファイルサイズ（%1$s）が最大保存サイズ上限（%2$s）を超えているため、内容は保存されませんでした。"
+
+#: includes/class-file-inspector.php:345
+msgid "Theme directory could not be found or is not accessible."
+msgstr "テーマディレクトリーが見つからないか、アクセスできません。"
+
+#: includes/class-file-inspector.php:401
+msgid "Invalid file path."
+msgstr "無効なファイルパスです。"
+
+#: includes/class-file-inspector.php:406
+msgid "File is outside the monitored theme directory, excluded, a symbolic link, or no longer exists."
+msgstr "監視対象テーマディレクトリー外、除外対象、シンボリックリンク、またはファイルが存在しません。"
+
+#: includes/class-file-inspector.php:434
+msgid "Could not determine file size."
+msgstr "ファイルサイズを取得できませんでした。"
+
+#: includes/class-file-inspector.php:444
+msgid "Could not read file to calculate checksum."
+msgstr "チェックサム計算のためファイルを読み取れませんでした。"
+
+#: includes/class-file-inspector.php:449
+msgid "Could not read file header for content inspection."
+msgstr "内容判定のためファイル先頭を読み取れませんでした。"
+
+#: includes/class-file-inspector.php:467
+msgid "Could not read file contents."
+msgstr "ファイル内容を読み取れませんでした。"
+
+#: includes/class-file-inspector.php:552
+msgid "Directory is not readable or could not be listed."
+msgstr "ディレクトリーを読み取れないか、一覧を取得できませんでした。"
+
+#. translators: 1: Required PHP version, 2: Current PHP version.
+#: includes/class-installer.php:79
+msgid "DiffTrace requires PHP %1$s or higher. Your server is running PHP %2$s."
+msgstr "DiffTrace の動作には PHP %1$s 以上が必要です。現在のサーバー環境は PHP %2$s です。"
+
+#: includes/class-installer.php:84
+#: includes/class-installer.php:108
+msgid "Plugin Activation Error"
+msgstr "プラグイン有効化エラー"
+
+#. translators: 1: Required WordPress version, 2: Current WordPress version.
+#: includes/class-installer.php:103
+msgid "DiffTrace requires WordPress %1$s or higher. Your site is running WordPress %2$s."
+msgstr "DiffTrace の動作には WordPress %1$s 以上が必要です。現在のサイト環境は WordPress %2$s です。"
+
+#: includes/class-installer.php:240
+#: includes/class-settings.php:260
+msgid "Every 6 hours"
+msgstr "6時間ごと"
+
+#: includes/class-repository.php:105
+msgid "Snapshot checksum mismatch before saving."
+msgstr "保存前のスナップショットチェックサムが一致しませんでした。"
+
+#: includes/class-repository.php:202
+msgid "Failed to store snapshot in database."
+msgstr "スナップショットをデータベースへ保存できませんでした。"
+
+#: includes/class-repository.php:228
+msgid "Invalid snapshot ID."
+msgstr "無効なスナップショットIDです。"
+
+#: includes/class-repository.php:250
+msgid "Snapshot data could not be found."
+msgstr "スナップショットデータが見つかりませんでした。"
+
+#: includes/class-repository.php:265
+#: includes/class-repository.php:287
+msgid "Server zlib extension is unavailable to decompress the snapshot."
+msgstr "サーバーで zlib 拡張機能が利用できないため、スナップショットを展開できません。"
+
+#: includes/class-repository.php:277
+#: includes/class-repository.php:299
+msgid "Snapshot data is corrupted and could not be decompressed."
+msgstr "スナップショットデータが破損しているため展開できませんでした。"
+
+#: includes/class-repository.php:310
+msgid "Unsupported snapshot compression format."
+msgstr "未対応のスナップショット圧縮形式です。"
+
+#: includes/class-repository.php:321
+msgid "Snapshot integrity check failed (checksum mismatch)."
+msgstr "スナップショットの整合性確認に失敗しました（チェックサム不一致）。"
+
+#: includes/class-repository.php:331
+msgid "Revision checksum does not match stored snapshot."
+msgstr "履歴のチェックサムと保存済みスナップショットが一致しません。"
+
+#: includes/class-restorer.php:79
+msgid "File restoration is disabled because DISALLOW_FILE_MODS is enabled in this WordPress environment."
+msgstr "この WordPress 環境では DISALLOW_FILE_MODS が有効になっているため、ファイルの復元は無効化されています。"
+
+#: includes/class-restorer.php:91
+msgid "This theme is not currently in your monitored themes list. Add it in Settings & Scan before restoring files for this theme."
+msgstr "このテーマは現在、監視対象テーマに含まれていません。このテーマのファイルを復元するには、「設定・スキャン」で監視対象に追加してください。"
+
+#: includes/class-restorer.php:98
+msgid "This revision cannot be restored because its file content exceeded the maximum snapshot size limit and was not stored."
+msgstr "この版は最大保存サイズ上限を超過しており内容が保存されていないため、復元できません。"
+
+#: includes/class-restorer.php:105
+msgid "This revision does not have a restorable state."
+msgstr "この版は復元可能な状態ではありません。"
+
+#: includes/class-restorer.php:113
+msgid "Target file path is invalid, excluded, contains a symbolic link, or the theme directory is missing."
+msgstr "対象ファイルパスが無効、除外対象、シンボリックリンクを含む、またはテーマディレクトリーが存在しません。"
+
+#. translators: %s: Filesystem error message.
+#: includes/class-restorer.php:129
+msgid "Cannot inspect current file before restoring: %s"
+msgstr "復元前に現在のファイルを確認できませんでした: %s"
+
+#: includes/class-restorer.php:130
+msgid "Unknown read error."
+msgstr "不明な読み取りエラーです。"
+
+#: includes/class-restorer.php:153
+msgid "The file already does not exist on the server. No change is needed."
+msgstr "ファイルはすでにサーバー上に存在しないため、変更は不要です。"
+
+#: includes/class-restorer.php:173
+msgid "Restoring to this revision will delete the file from the server."
+msgstr "この版へ戻すと、サーバーから対象ファイルが削除されます。"
+
+#: includes/class-restorer.php:174
+msgid "The current file state will be automatically saved as a pre-restore backup before deletion."
+msgstr "削除を実行する直前に、現在のファイル状態が「復元前保存」として自動で履歴に保存されます。"
+
+#: includes/class-restorer.php:176
+msgid "Ready to restore to the deleted state (remove file from server)."
+msgstr "削除状態への復元（サーバーからのファイル削除）を実行できます。"
+
+#: includes/class-restorer.php:188
+msgid "Stored snapshot failed integrity verification."
+msgstr "保存済みスナップショットの整合性検証に失敗しました。"
+
+#: includes/class-restorer.php:210
+msgid "The current file on the server already matches this revision. No change is needed."
+msgstr "サーバー上の現在のファイルはすでにこの版と一致しているため、変更は不要です。"
+
+#: includes/class-restorer.php:232
+msgid "The existing file will be overwritten after saving a pre-restore backup of its current state."
+msgstr "現在のファイル状態を「復元前保存」として自動保存したうえで、既存ファイルを上書きします。"
+
+#: includes/class-restorer.php:233
+msgid "A new file will be created with the saved content of this revision, and the current missing-file state will be recorded as a pre-restore backup."
+msgstr "この版に保存されている内容でファイルを新規作成し、復元直前の「ファイル不在」状態も「復元前保存」として履歴に自動記録します。"
+
+#: includes/class-restorer.php:236
+msgid "Ready to overwrite the current file with this revision."
+msgstr "現在のファイルをこの版の内容で上書きできます。"
+
+#: includes/class-restorer.php:237
+msgid "Ready to recreate the missing file from this revision."
+msgstr "削除されたファイルをこの版の内容で新規作成できます。"
+
+#: includes/class-restorer.php:256
+msgid "Restore could not be executed."
+msgstr "復元を実行できませんでした。"
+
+#: includes/class-restorer.php:281
+msgid "Snapshot verification failed before restore."
+msgstr "復元前のスナップショット検証に失敗しました。"
+
+#: includes/class-restorer.php:343
+msgid "The file was removed, but recording the restore history entry failed."
+msgstr "ファイルは削除されましたが、復元履歴のデータベース記録に失敗しました。"
+
+#: includes/class-restorer.php:352
+msgid "File was removed to match the selected deleted revision. A pre-restore backup was saved automatically."
+msgstr "選択された削除状態に合わせてファイルを削除しました。直前の状態は「復元前保存」として自動保存されました。"
+
+#: includes/class-restorer.php:398
+msgid "The file was restored on disk, but recording the restore history entry failed."
+msgstr "ファイルは復元されましたが、復元履歴のデータベース記録に失敗しました。"
+
+#: includes/class-restorer.php:408
+msgid "File was recreated from the selected revision."
+msgstr "選択された版の内容からファイルを新規作成しました。"
+
+#: includes/class-restorer.php:409
+msgid "File was restored to the selected revision. A pre-restore backup was saved automatically."
+msgstr "選択された版の内容へ復元しました。直前の状態は「復元前保存」として自動保存されました。"
+
+#: includes/class-restorer.php:457
+msgid "Failed to record pre-restore state. Restore aborted."
+msgstr "復元前状態の記録に失敗したため、復元を中止しました。"
+
+#: includes/class-restorer.php:465
+msgid "Could not read current file for pre-restore backup. Restore aborted."
+msgstr "復元前保存のため現在のファイルを読み取れなかったため、復元を中止しました。"
+
+#. translators: 1: Actual file size, 2: Configured maximum size.
+#: includes/class-restorer.php:484
+msgid "Pre-restore file size (%1$s) exceeded the maximum snapshot size limit (%2$s). Content was not stored."
+msgstr "復元前ファイルのサイズ（%1$s）が最大保存サイズ上限（%2$s）を超えているため、内容は保存されませんでした。"
+
+#: includes/class-restorer.php:494
+msgid "Failed to save pre-restore snapshot. Restore aborted."
+msgstr "復元前スナップショットの保存に失敗したため、復元を中止しました。"
+
+#: includes/class-restorer.php:520
+msgid "Failed to save pre-restore revision record. Restore aborted."
+msgstr "復元前履歴の保存に失敗したため、復元を中止しました。"
+
+#: includes/class-restorer.php:557
+msgid "Could not create target directory for restoration."
+msgstr "復元先のディレクトリーを作成できませんでした。"
+
+#: includes/class-restorer.php:564
+msgid "Target path failed safety verification after directory creation."
+msgstr "ディレクトリー作成後のパス安全性検証に失敗しました。"
+
+#: includes/class-restorer.php:581
+msgid "Could not create temporary file in the target theme directory. Check directory permissions."
+msgstr "対象テーマディレクトリーに一時ファイルを作成できませんでした。ディレクトリーの書き込み権限を確認してください。"
+
+#: includes/class-restorer.php:605
+msgid "Failed to write complete file contents to temporary file. Original file was not modified."
+msgstr "一時ファイルへの書き込みを完了できませんでした。元のファイルは変更されていません。"
+
+#: includes/class-restorer.php:618
+msgid "Failed to replace target file. Check file and directory permissions."
+msgstr "対象ファイルの置換に失敗しました。ファイルおよびディレクトリーの権限を確認してください。"
+
+#: includes/class-restorer.php:625
+msgid "Post-restore verification failed (written file checksum mismatch)."
+msgstr "復元後のファイル検証に失敗しました（書き込み後のチェックサム不一致）。"
+
+#: includes/class-restorer.php:639
+msgid "Target file is missing or not a regular file."
+msgstr "対象ファイルが存在しないか、通常ファイルではありません。"
+
+#: includes/class-restorer.php:647
+msgid "Failed to delete the file from the server. Check file and directory permissions."
+msgstr "サーバーからのファイル削除に失敗しました。ファイルおよびディレクトリーの権限を確認してください。"
+
+#: includes/class-restorer.php:667
+msgid "The target file is not writable. Please check file permissions on the server."
+msgstr "対象ファイルに書き込み権限がありません。サーバー上のパーミッションを確認してください。"
+
+#: includes/class-restorer.php:672
+msgid "The target directory is not writable. Please check directory permissions on the server."
+msgstr "対象ディレクトリーに書き込み権限がありません。サーバー上のパーミッションを確認してください。"
+
+#: includes/class-restorer.php:691
+msgid "The parent directory is not writable, so the file cannot be deleted. Please check permissions on the server."
+msgstr "親ディレクトリーに書き込み権限がないためファイルを削除できません。サーバー上のパーミッションを確認してください。"
+
+#: includes/class-scanner.php:112
+msgid "Another scan is currently running. Please wait until it finishes."
+msgstr "別のスキャンが現在実行中です。完了するまでお待ちください。"
+
+#: includes/class-scanner.php:124
+msgid "Could not create scan record in the database."
+msgstr "データベースにスキャン記録を作成できませんでした。"
+
+#: includes/class-scanner.php:149
+msgid "No monitored themes were found to scan."
+msgstr "スキャン対象のテーマが見つかりませんでした。"
+
+#: includes/class-scanner.php:242
+msgid "Scan initialized."
+msgstr "スキャンを初期化しました。"
+
+#: includes/class-scanner.php:260
+msgid "No active scan queue found."
+msgstr "実行中のスキャンキューが見つかりませんでした。"
+
+#: includes/class-scanner.php:271
+msgid "Scan lock mismatch. Please start a new scan."
+msgstr "スキャンロックが一致しません。新しくスキャンを開始してください。"
+
+#: includes/class-scanner.php:279
+msgid "This scan session is no longer active."
+msgstr "このスキャンセッションはすでに終了しています。"
+
+#: includes/class-scanner.php:288
+msgid "The scan lock expired before completion. Please run the scan again."
+msgstr "完了前にスキャンロックの有効期限が切れました。もう一度スキャンを実行してください。"
+
+#: includes/class-scanner.php:420
+msgid "Could not read file."
+msgstr "ファイルを読み取れませんでした。"
+
+#: includes/class-scanner.php:465
+msgid "Failed to save file snapshot."
+msgstr "ファイルスナップショットの保存に失敗しました。"
+
+#: includes/class-scanner.php:495
+msgid "Failed to record revision in the database."
+msgstr "履歴をデータベースに記録できませんでした。"
+
+#: includes/class-scanner.php:587
+msgid "Failed to record file deletion in the database."
+msgstr "ファイル削除をデータベースに記録できませんでした。"
+
+#: includes/class-scanner.php:630
+msgid "Scan completed with some read errors. Check the scan status details below."
+msgstr "一部の読み取りエラーを伴いスキャンが完了しました。下のエラー詳細を確認してください。"
+
+#: includes/class-scanner.php:631
+msgid "Scan completed successfully."
+msgstr "スキャンが正常に完了しました。"
+
+#: includes/class-scanner.php:696
+msgid "The previous scan timed out or terminated unexpectedly before completion."
+msgstr "前回のスキャンがタイムアウトまたは予期せず中断されました。"
+
+#: includes/class-settings.php:259
+msgid "Every hour"
+msgstr "1時間ごと"
+
+#: includes/class-settings.php:261
+msgid "Every 12 hours"
+msgstr "12時間ごと"
+
+#: includes/class-settings.php:262
+msgid "Once daily"
+msgstr "1日1回"

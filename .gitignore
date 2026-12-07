@@ -1,0 +1,21 @@
+# Non-public / local project files (_MVP.md, _TODO.md, .github, etc.)
+/_*
+/.github
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and IDE files
+*.swp
+*.swo
+*.bak
+*~
+.vscode/
+.idea/
+
+# Logs and local build artifacts
+*.log
+node_modules/
+vendor/

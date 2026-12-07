@@ -1,0 +1,6 @@
+/.distignore
+/.git
+/.github
+/.gitignore
+/_*
+/README.md
