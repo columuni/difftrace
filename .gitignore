@@ -1,6 +1,6 @@
 # Non-public / local project files (_MVP.md, _TODO.md, .github, etc.)
-/_*
-/.github
+_*
+.github/
 
 # OS generated files
 .DS_Store

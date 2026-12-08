@@ -67,13 +67,15 @@ final class Diff_Service {
 	/**
 	 * Compares two stored revisions belonging to the same theme file.
 	 *
-	 * @param int  $left_revision_id  Older/left revision ID (0 allowed for single-revision display).
-	 * @param int  $right_revision_id Target/right revision ID.
-	 * @param bool $show_all          Whether to render all unchanged lines instead of surrounding context only.
+	 * @param int         $left_revision_id  Older/left revision ID (0 allowed for single-revision display).
+	 * @param int         $right_revision_id Target/right revision ID.
+	 * @param bool        $show_all          Whether to render all unchanged lines instead of surrounding context only.
+	 * @param string|null $layout            Optional layout ('unified' or 'split'); defaults to saved setting.
 	 * @return array<string, mixed>
 	 */
-	public function compare_revisions( int $left_revision_id, int $right_revision_id, bool $show_all = false ): array {
-		$right = $this->repository->get_revision( $right_revision_id );
+	public function compare_revisions( int $left_revision_id, int $right_revision_id, bool $show_all = false, ?string $layout = null ): array {
+		$resolved_layout = $this->resolve_layout( $layout );
+		$right           = $this->repository->get_revision( $right_revision_id );
 		if ( null === $right ) {
 			return $this->error_result( __( 'The selected revision could not be found.', 'difftrace' ) );
 		}
@@ -160,7 +162,8 @@ final class Diff_Service {
 			$right_text,
 			$this->format_revision_title( $left ),
 			$this->format_revision_title( $right ),
-			$show_all
+			$show_all,
+			$resolved_layout
 		);
 
 		$message = '';
@@ -175,6 +178,8 @@ final class Diff_Service {
 			'relative_path'  => $right['relative_path'],
 			'left_revision'  => $left,
 			'right_revision' => $right,
+			'diff_layout'    => $resolved_layout,
+			'cm_mode'        => $this->detect_codemirror_mode( (string) $right['relative_path'], '' !== $right_text ? $right_text : $left_text ),
 			'diff_html'      => $diff_html,
 			'message'        => $message,
 		);
@@ -183,12 +188,14 @@ final class Diff_Service {
 	/**
 	 * Compares a stored revision against the file currently on disk.
 	 *
-	 * @param int  $revision_id Target revision ID.
-	 * @param bool $show_all    Whether to render all unchanged lines instead of surrounding context only.
+	 * @param int         $revision_id Target revision ID.
+	 * @param bool        $show_all    Whether to render all unchanged lines instead of surrounding context only.
+	 * @param string|null $layout      Optional layout ('unified' or 'split'); defaults to saved setting.
 	 * @return array<string, mixed>
 	 */
-	public function compare_revision_with_current( int $revision_id, bool $show_all = false ): array {
-		$revision = $this->repository->get_revision( $revision_id );
+	public function compare_revision_with_current( int $revision_id, bool $show_all = false, ?string $layout = null ): array {
+		$resolved_layout = $this->resolve_layout( $layout );
+		$revision        = $this->repository->get_revision( $revision_id );
 		if ( null === $revision ) {
 			return $this->error_result( __( 'The selected revision could not be found.', 'difftrace' ) );
 		}
@@ -287,7 +294,8 @@ final class Diff_Service {
 			$target_text,
 			__( 'Current file on server', 'difftrace' ),
 			$this->format_revision_title( $revision ),
-			$show_all
+			$show_all,
+			$resolved_layout
 		);
 
 		$message = '';
@@ -302,6 +310,8 @@ final class Diff_Service {
 			'relative_path'  => $relative_path,
 			'left_revision'  => $current_meta,
 			'right_revision' => $revision,
+			'diff_layout'    => $resolved_layout,
+			'cm_mode'        => $this->detect_codemirror_mode( $relative_path, '' !== $target_text ? $target_text : $current_text ),
 			'diff_html'      => $diff_html,
 			'message'        => $message,
 		);
@@ -330,7 +340,7 @@ final class Diff_Service {
 	}
 
 	/**
-	 * Formats a UTC datetime string in the WordPress site timezone via wp_date().
+	 * Formats a UTC datetime string in the WordPress site timezone (Y-m-d H:i) via wp_date().
 	 *
 	 * @param string $utc_datetime UTC datetime (Y-m-d H:i:s).
 	 * @return string
@@ -346,14 +356,13 @@ final class Diff_Service {
 		}
 
 		if ( function_exists( 'wp_date' ) ) {
-			$format    = trim( (string) get_option( 'date_format', 'Y-m-d' ) . ' ' . (string) get_option( 'time_format', 'H:i:s' ) );
-			$formatted = wp_date( '' !== $format ? $format : 'Y-m-d H:i:s', $timestamp );
+			$formatted = wp_date( 'Y-m-d H:i', $timestamp );
 			if ( is_string( $formatted ) ) {
 				return $formatted;
 			}
 		}
 
-		return gmdate( 'Y-m-d H:i:s', $timestamp ) . ' UTC';
+		return gmdate( 'Y-m-d H:i', $timestamp ) . ' UTC';
 	}
 
 	/**
@@ -493,6 +502,8 @@ final class Diff_Service {
 			);
 		}
 
+		$content_text = (string) $payload['content'];
+
 		return array(
 			'ok'             => true,
 			'mode'           => self::MODE_SINGLE_VIEW,
@@ -500,8 +511,9 @@ final class Diff_Service {
 			'relative_path'  => $revision['relative_path'],
 			'left_revision'  => null,
 			'right_revision' => $revision,
+			'cm_mode'        => $this->detect_codemirror_mode( (string) $revision['relative_path'], $content_text ),
 			'diff_html'      => '',
-			'content_text'   => (string) $payload['content'],
+			'content_text'   => $content_text,
 			'message'        => Repository::STATUS_DELETED === $revision['storage_status']
 				? __( 'This revision represents a state where the file did not exist on the server.', 'difftrace' )
 				: __( 'Showing the stored text content of this revision without a comparison target.', 'difftrace' ),
@@ -509,7 +521,85 @@ final class Diff_Service {
 	}
 
 	/**
-	 * Renders a split-view HTML diff table via WordPress core Text_Diff classes
+	 * Renders a single-revision code block as an escaped, line-numbered HTML table.
+	 *
+	 * @param string $content Raw text content.
+	 * @return string Escaped HTML table markup.
+	 */
+	public function render_numbered_code_html( string $content ): string {
+		$normalized = str_replace( array( "\r\n", "\r" ), "\n", $content );
+		$lines      = '' === $normalized ? array( '' ) : explode( "\n", $normalized );
+
+		$html  = "<table class='difftrace-code-table'>\n";
+		$html .= "<colgroup><col class='difftrace-line-num' /><col class='difftrace-line-code' /></colgroup>\n";
+		$html .= "<tbody>\n";
+
+		foreach ( $lines as $index => $line ) {
+			$line_no = $index + 1;
+			$escaped = htmlspecialchars( $line, ENT_QUOTES, 'UTF-8' );
+			$html   .= "<tr><td class='difftrace-line-num' aria-hidden='true'>{$line_no}</td><td class='difftrace-line-code'>{$escaped}</td></tr>\n";
+		}
+
+		$html .= "</tbody>\n</table>";
+
+		return $html;
+	}
+
+	/**
+	 * Determines the most appropriate WordPress CodeMirror MIME mode from file path and content.
+	 *
+	 * For pure PHP files (opening with "<?php" and containing no closing tag), returns "text/x-php"
+	 * so context-mode diffs starting mid-file highlight PHP tokens accurately without needing "<?php".
+	 *
+	 * @param string $relative_path Theme-relative file path.
+	 * @param string $content       Optional full file content for PHP vs HTML-mixed disambiguation.
+	 * @return string CodeMirror MIME mode string, or empty string for plain text.
+	 */
+	public function detect_codemirror_mode( string $relative_path, string $content = '' ): string {
+		$ext = strtolower( (string) pathinfo( $relative_path, PATHINFO_EXTENSION ) );
+
+		if ( in_array( $ext, array( 'php', 'phtml', 'inc' ), true ) ) {
+			$trimmed = ltrim( $content );
+			if ( '' !== $trimmed && str_starts_with( $trimmed, '<?php' ) && ! str_contains( $trimmed, '?>' ) ) {
+				return 'text/x-php';
+			}
+			return 'application/x-httpd-php';
+		}
+
+		return match ( $ext ) {
+			'css'             => 'text/css',
+			'scss'            => 'text/x-scss',
+			'less'            => 'text/x-less',
+			'js', 'mjs', 'cjs' => 'text/javascript',
+			'json'            => 'application/json',
+			'html', 'htm'     => 'text/html',
+			'xml', 'svg'      => 'application/xml',
+			'md', 'markdown'  => 'text/x-markdown',
+			'yml', 'yaml'     => 'text/x-yaml',
+			'sql'             => 'text/x-sql',
+			default           => '',
+		};
+	}
+
+	/**
+	 * Resolves the effective diff layout ('unified' or 'split').
+	 *
+	 * @param string|null $layout Explicit layout override or null to use saved setting.
+	 * @return string
+	 */
+	public function resolve_layout( ?string $layout = null ): string {
+		if ( null !== $layout && in_array( $layout, Settings::ALLOWED_DIFF_LAYOUTS, true ) ) {
+			return $layout;
+		}
+
+		$configured = (string) $this->settings->get( 'diff_layout', Settings::DEFAULT_DIFF_LAYOUT );
+		return in_array( $configured, Settings::ALLOWED_DIFF_LAYOUTS, true )
+			? $configured
+			: Settings::DEFAULT_DIFF_LAYOUT;
+	}
+
+	/**
+	 * Renders a unified or split HTML diff table with real line numbers via WordPress core Text_Diff classes
 	 * without stripping code indentation.
 	 *
 	 * Unlike wp_text_diff(), which calls normalize_whitespace() and collapses
@@ -521,9 +611,17 @@ final class Diff_Service {
 	 * @param string $left_title  Left column header.
 	 * @param string $right_title Right column header.
 	 * @param bool   $show_all    Whether to display all lines instead of surrounding context only.
+	 * @param string $layout      Diff layout ('unified' or 'split').
 	 * @return string Escaped HTML diff table.
 	 */
-	private function render_text_diff( string $left_text, string $right_text, string $left_title, string $right_title, bool $show_all = false ): string {
+	private function render_text_diff(
+		string $left_text,
+		string $right_text,
+		string $left_title,
+		string $right_title,
+		bool $show_all = false,
+		string $layout = Settings::DEFAULT_DIFF_LAYOUT
+	): string {
 		if ( ! class_exists( 'WP_Text_Diff_Renderer_Table', false ) && defined( 'WPINC' ) ) {
 			$wp_diff_path = ABSPATH . WPINC . '/wp-diff.php';
 			if ( is_file( $wp_diff_path ) ) {
@@ -539,6 +637,8 @@ final class Diff_Service {
 			return '';
 		}
 
+		$is_split = Settings::DIFF_LAYOUT_SPLIT === $layout;
+
 		if ( class_exists( 'Text_Diff', false ) && class_exists( 'WP_Text_Diff_Renderer_Table', false ) ) {
 			$left_lines  = '' === $left_norm ? array() : explode( "\n", $left_norm );
 			$right_lines = '' === $right_norm ? array() : explode( "\n", $right_norm );
@@ -550,7 +650,8 @@ final class Diff_Service {
 			$text_diff = new \Text_Diff( 'auto', array( $left_lines, $right_lines ) );
 			$renderer  = new Diff_Renderer(
 				array(
-					'show_split_view'        => true,
+					'layout'                 => $is_split ? Settings::DIFF_LAYOUT_SPLIT : Settings::DIFF_LAYOUT_UNIFIED,
+					'show_split_view'        => $is_split,
 					'leading_context_lines'  => $context_lines,
 					'trailing_context_lines' => $context_lines,
 					'show_all'               => $show_all,
@@ -564,14 +665,30 @@ final class Diff_Service {
 				return '';
 			}
 
-			$html  = "<table class='diff is-split-view'>\n";
-			$html .= "<colgroup><col class='content diffsplit left' /><col class='content diffsplit right' /></colgroup>\n";
-			if ( '' !== $left_title || '' !== $right_title ) {
-				$html .= "<thead>\n<tr class='diff-sub-title'>\n";
-				$html .= "\t<th scope='col'>" . esc_html( $left_title ) . "</th>\n";
-				$html .= "\t<th scope='col'>" . esc_html( $right_title ) . "</th>\n";
-				$html .= "</tr>\n</thead>\n";
+			if ( $is_split ) {
+				$html  = "<table class='diff is-split-view difftrace-has-line-nums'>\n";
+				$html .= "<colgroup><col class='difftrace-line-num left' /><col class='content diffsplit left' /><col class='difftrace-line-num right' /><col class='content diffsplit right' /></colgroup>\n";
+				if ( '' !== $left_title || '' !== $right_title ) {
+					$html .= "<thead>\n<tr class='diff-sub-title'>\n";
+					$html .= "\t<th scope='col' class='difftrace-line-num-head'><span class='screen-reader-text'>" . esc_html__( 'Old line', 'difftrace' ) . "</span></th>\n";
+					$html .= "\t<th scope='col'>" . esc_html( $left_title ) . "</th>\n";
+					$html .= "\t<th scope='col' class='difftrace-line-num-head'><span class='screen-reader-text'>" . esc_html__( 'New line', 'difftrace' ) . "</span></th>\n";
+					$html .= "\t<th scope='col'>" . esc_html( $right_title ) . "</th>\n";
+					$html .= "</tr>\n</thead>\n";
+				}
+			} else {
+				$html  = "<table class='diff is-unified-view difftrace-has-line-nums'>\n";
+				$html .= "<colgroup><col class='difftrace-line-num left' /><col class='difftrace-line-num right' /><col class='content difftrace-line-code' /></colgroup>\n";
+				if ( '' !== $left_title || '' !== $right_title ) {
+					$combined_title = trim( $left_title ) . ( '' !== $left_title && '' !== $right_title ? ' → ' : '' ) . trim( $right_title );
+					$html          .= "<thead>\n<tr class='diff-sub-title'>\n";
+					$html          .= "\t<th scope='col' class='difftrace-line-num-head'><span class='screen-reader-text'>" . esc_html__( 'Old line', 'difftrace' ) . "</span></th>\n";
+					$html          .= "\t<th scope='col' class='difftrace-line-num-head'><span class='screen-reader-text'>" . esc_html__( 'New line', 'difftrace' ) . "</span></th>\n";
+					$html          .= "\t<th scope='col'>" . esc_html( $combined_title ) . "</th>\n";
+					$html          .= "</tr>\n</thead>\n";
+				}
 			}
+
 			$html .= "<tbody>\n" . $diff_rows . "\n</tbody>\n";
 			$html .= '</table>';
 
@@ -588,7 +705,7 @@ final class Diff_Service {
 			array(
 				'title_left'      => $left_title,
 				'title_right'     => $right_title,
-				'show_split_view' => true,
+				'show_split_view' => $is_split,
 			)
 		);
 

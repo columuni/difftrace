@@ -32,6 +32,17 @@ final class Settings {
 	public const MAX_HISTORY_PER_PAGE     = 100;
 	public const DEFAULT_HISTORY_PER_PAGE = 20;
 
+	public const DIFF_LAYOUT_UNIFIED = 'unified';
+	public const DIFF_LAYOUT_SPLIT   = 'split';
+	public const DEFAULT_DIFF_LAYOUT = self::DIFF_LAYOUT_UNIFIED;
+
+	public const ALLOWED_DIFF_LAYOUTS = array(
+		self::DIFF_LAYOUT_UNIFIED,
+		self::DIFF_LAYOUT_SPLIT,
+	);
+
+	public const DEFAULT_SYNTAX_HIGHLIGHT = false;
+
 	public const DEFAULT_SCAN_INTERVAL = 'hourly';
 
 	public const ALLOWED_SCAN_INTERVALS = array(
@@ -67,7 +78,9 @@ final class Settings {
 	 *     scan_interval: string,
 	 *     retention_days: int,
 	 *     max_file_size: int,
-	 *     history_per_page: int
+	 *     history_per_page: int,
+	 *     diff_layout: string,
+	 *     syntax_highlight: bool
 	 * }
 	 */
 	public function get_defaults(): array {
@@ -77,6 +90,8 @@ final class Settings {
 			'retention_days'    => self::DEFAULT_RETENTION_DAYS,
 			'max_file_size'     => self::DEFAULT_MAX_FILE_SIZE,
 			'history_per_page'  => self::DEFAULT_HISTORY_PER_PAGE,
+			'diff_layout'       => self::DEFAULT_DIFF_LAYOUT,
+			'syntax_highlight'  => self::DEFAULT_SYNTAX_HIGHLIGHT,
 		);
 	}
 
@@ -88,7 +103,9 @@ final class Settings {
 	 *     scan_interval: string,
 	 *     retention_days: int,
 	 *     max_file_size: int,
-	 *     history_per_page: int
+	 *     history_per_page: int,
+	 *     diff_layout: string,
+	 *     syntax_highlight: bool
 	 * }
 	 */
 	public function get_all(): array {
@@ -134,7 +151,9 @@ final class Settings {
 	 *     scan_interval: string,
 	 *     retention_days: int,
 	 *     max_file_size: int,
-	 *     history_per_page: int
+	 *     history_per_page: int,
+	 *     diff_layout: string,
+	 *     syntax_highlight: bool
 	 * }
 	 */
 	public function sanitize( mixed $raw ): array {
@@ -185,12 +204,23 @@ final class Settings {
 			: $defaults['history_per_page'];
 		$history_per_page = max( self::MIN_HISTORY_PER_PAGE, min( self::MAX_HISTORY_PER_PAGE, $history_per_page ) );
 
+		$diff_layout = isset( $raw['diff_layout'] ) && is_string( $raw['diff_layout'] )
+			? sanitize_key( $raw['diff_layout'] )
+			: $defaults['diff_layout'];
+		if ( ! in_array( $diff_layout, self::ALLOWED_DIFF_LAYOUTS, true ) ) {
+			$diff_layout = $defaults['diff_layout'];
+		}
+
+		$syntax_highlight = ! empty( $raw['syntax_highlight'] );
+
 		return array(
 			'additional_themes' => $additional_themes,
 			'scan_interval'     => $scan_interval,
 			'retention_days'    => $retention_days,
 			'max_file_size'     => $max_file_size,
 			'history_per_page'  => $history_per_page,
+			'diff_layout'       => $diff_layout,
+			'syntax_highlight'  => $syntax_highlight,
 		);
 	}
 
@@ -261,6 +291,18 @@ final class Settings {
 			'twicedaily'              => __( 'Every 12 hours', 'difftrace' ),
 			'daily'                   => __( 'Once daily', 'difftrace' ),
 			'disabled'                => __( 'Disabled (manual scan only)', 'difftrace' ),
+		);
+	}
+
+	/**
+	 * Returns human-readable labels for default diff layout options.
+	 *
+	 * @return array<string, string>
+	 */
+	public function get_diff_layout_labels(): array {
+		return array(
+			self::DIFF_LAYOUT_UNIFIED => __( 'Unified (top-to-bottom, recommended for long code)', 'difftrace' ),
+			self::DIFF_LAYOUT_SPLIT   => __( 'Split (side-by-side)', 'difftrace' ),
 		);
 	}
 

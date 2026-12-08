@@ -4,7 +4,9 @@
 * Initial MVP implementation for tracking WordPress theme file changes, inspecting diffs, and safely restoring previous versions.
 * Added dual change detection: automatic before-and-after capture for WordPress Theme File Editor saves and chunked manual/scheduled scans for external (FTP/SSH) file changes.
 * Added dedicated custom database tables with RFC 1952 gzip snapshot compression, SHA-256 checksum deduplication and integrity verification, and daily retention pruning.
-* Added indentation-preserving side-by-side diff rendering built on WordPress core diff classes, with ±3 context lines and hunk separators by default plus a full-file toggle.
+* Added indentation-preserving diff rendering with real file line numbers built on WordPress core diff classes, supporting unified (default) and split view switching, ±3 context lines with hunk separators, a full-file toggle, and optional WordPress built-in CodeMirror syntax highlighting (off by default) for both diff and single-file views.
+* Added expandable inline diff previews inside the History list (per-row open/collapse with high-contrast expanded row styling, bulk "Expand all diffs" / "Collapse all diffs" controls, inline layout/scope toggles, and progressive non-JS fallback).
+* Added configurable History items per page setting (10–100, default 20) and current-file match badges that replace redundant restore buttons when a revision already matches the server state.
 * Added explicit restore confirmation previews (create, overwrite, or delete), automatic pre-restore backups, atomic temporary-file writes, and deletion safeguards.
 * Added WordPress admin screen under Tools > DiffTrace, Plugins list Settings shortcut, cache-busting asset versions, and Japanese translation files.
 * Aligned plugin requirements with WordPress official support/recommended standards (WordPress 7.1+, tested up to 7.2, PHP 8.3+, MySQL 8.4+ or MariaDB 10.11+).

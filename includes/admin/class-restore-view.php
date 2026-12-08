@@ -197,7 +197,7 @@ final class Restore_View {
 			?>
 			<details class="difftrace-preview-diff">
 				<summary><?php esc_html_e( 'Preview Changes Against Current Server File', 'difftrace' ); ?></summary>
-				<div class="difftrace-diff-container" role="region" aria-label="<?php esc_attr_e( 'Preview diff against current server file', 'difftrace' ); ?>" tabindex="0">
+				<div class="difftrace-diff-container" role="region" aria-label="<?php esc_attr_e( 'Preview diff against current server file', 'difftrace' ); ?>" tabindex="0" data-cm-mode="<?php echo esc_attr( (string) ( $current_diff['cm_mode'] ?? '' ) ); ?>">
 					<?php echo wp_kses( (string) $current_diff['diff_html'], Diff_View::get_allowed_diff_html() ); ?>
 				</div>
 			</details>

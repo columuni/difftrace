@@ -179,17 +179,35 @@ final class Admin_Page {
 			return;
 		}
 
+		$syntax_highlight = (bool) $this->settings->get( 'syntax_highlight', Settings::DEFAULT_SYNTAX_HIGHLIGHT );
+		$style_deps       = array();
+		$script_deps      = array();
+
+		if ( $syntax_highlight ) {
+			$has_cm_style  = ! function_exists( 'wp_style_is' ) || wp_style_is( 'wp-codemirror', 'registered' );
+			$has_cm_script = ! function_exists( 'wp_script_is' ) || wp_script_is( 'wp-codemirror', 'registered' );
+
+			if ( $has_cm_style ) {
+				wp_enqueue_style( 'wp-codemirror' );
+				$style_deps[] = 'wp-codemirror';
+			}
+			if ( $has_cm_script ) {
+				wp_enqueue_script( 'wp-codemirror' );
+				$script_deps[] = 'wp-codemirror';
+			}
+		}
+
 		wp_enqueue_style(
 			'difftrace-admin',
 			DIFFTRACE_URL . 'assets/css/admin.css',
-			array(),
+			$style_deps,
 			$this->get_asset_version( 'assets/css/admin.css' )
 		);
 
 		wp_enqueue_script(
 			'difftrace-admin',
 			DIFFTRACE_URL . 'assets/js/admin.js',
-			array(),
+			$script_deps,
 			$this->get_asset_version( 'assets/js/admin.js' ),
 			true
 		);
@@ -198,10 +216,12 @@ final class Admin_Page {
 			'difftrace-admin',
 			'difftraceAdmin',
 			array(
-				'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-				'nonce'     => wp_create_nonce( self::SCAN_NONCE_KEY ),
-				'diffNonce' => wp_create_nonce( self::INLINE_DIFF_NONCE_KEY ),
-				'i18n'      => array(
+				'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
+				'nonce'           => wp_create_nonce( self::SCAN_NONCE_KEY ),
+				'diffNonce'       => wp_create_nonce( self::INLINE_DIFF_NONCE_KEY ),
+				'defaultLayout'   => $this->diff_service->resolve_layout(),
+				'syntaxHighlight' => $syntax_highlight,
+				'i18n'            => array(
 					'starting'            => __( 'Starting scan...', 'difftrace' ),
 					/* translators: 1: Processed files count, 2: Total files count. */
 					'progress'            => __( 'Scanning theme files: %1$d / %2$d...', 'difftrace' ),
@@ -249,8 +269,10 @@ final class Admin_Page {
 				$compare_param = $raw_compare;
 			}
 		}
-		$diff_scope = isset( $_GET['diff_scope'] ) ? sanitize_key( wp_unslash( (string) $_GET['diff_scope'] ) ) : 'context';
-		$diff_scope = 'all' === $diff_scope ? 'all' : 'context';
+		$diff_scope  = isset( $_GET['diff_scope'] ) ? sanitize_key( wp_unslash( (string) $_GET['diff_scope'] ) ) : 'context';
+		$diff_scope  = 'all' === $diff_scope ? 'all' : 'context';
+		$raw_layout  = isset( $_GET['diff_layout'] ) ? sanitize_key( wp_unslash( (string) $_GET['diff_layout'] ) ) : '';
+		$diff_layout = in_array( $raw_layout, Settings::ALLOWED_DIFF_LAYOUTS, true ) ? $raw_layout : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$active_tab = in_array( $view, array( 'history', 'settings' ), true ) ? $view : 'history';
@@ -282,7 +304,7 @@ final class Admin_Page {
 				<?php
 				if ( 'diff' === $view && $revision_id > 0 ) {
 					$diff_view = new Diff_View( $this->repository, $this->diff_service, $this->restorer );
-					$diff_view->render( $revision_id, $compare_param, $return_filters, $diff_scope );
+					$diff_view->render( $revision_id, $compare_param, $return_filters, $diff_scope, $diff_layout );
 				} elseif ( 'restore' === $view && $revision_id > 0 ) {
 					$restore_view = new Restore_View( $this->diff_service, $this->restorer );
 					$restore_view->render( $revision_id, $return_filters );
@@ -317,6 +339,8 @@ final class Admin_Page {
 		$retention_days   = isset( $_POST['retention_days'] ) ? absint( $_POST['retention_days'] ) : Settings::DEFAULT_RETENTION_DAYS;
 		$max_size_kb      = isset( $_POST['max_file_size_kb'] ) ? absint( $_POST['max_file_size_kb'] ) : (int) ( Settings::DEFAULT_MAX_FILE_SIZE / 1024 );
 		$history_per_page = isset( $_POST['history_per_page'] ) ? absint( $_POST['history_per_page'] ) : Settings::DEFAULT_HISTORY_PER_PAGE;
+		$diff_layout      = isset( $_POST['diff_layout'] ) ? sanitize_key( wp_unslash( (string) $_POST['diff_layout'] ) ) : Settings::DEFAULT_DIFF_LAYOUT;
+		$syntax_highlight = ! empty( $_POST['syntax_highlight'] );
 
 		$this->settings->update(
 			array(
@@ -325,6 +349,8 @@ final class Admin_Page {
 				'retention_days'    => $retention_days,
 				'max_file_size'     => $max_size_kb * 1024,
 				'history_per_page'  => $history_per_page,
+				'diff_layout'       => $diff_layout,
+				'syntax_highlight'  => $syntax_highlight,
 			)
 		);
 
@@ -476,6 +502,7 @@ final class Admin_Page {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified by check_ajax_referer() above.
 		$revision_id    = isset( $_POST['revision_id'] ) ? absint( $_POST['revision_id'] ) : 0;
 		$raw_scope      = isset( $_POST['diff_scope'] ) ? sanitize_key( wp_unslash( (string) $_POST['diff_scope'] ) ) : 'context';
+		$raw_layout     = isset( $_POST['diff_layout'] ) ? sanitize_key( wp_unslash( (string) $_POST['diff_layout'] ) ) : '';
 		$return_filters = self::extract_history_filters( $_POST );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -489,22 +516,24 @@ final class Admin_Page {
 		}
 
 		$show_all      = 'all' === $raw_scope;
+		$diff_layout   = $this->diff_service->resolve_layout( '' !== $raw_layout ? $raw_layout : null );
 		$theme_slug    = (string) $target['theme_slug'];
 		$relative_path = (string) $target['relative_path'];
 		$prev          = $this->repository->get_previous_revision( $theme_slug, $relative_path, $revision_id );
 
 		if ( is_array( $prev ) ) {
-			$result = $this->diff_service->compare_revisions( (int) $prev['id'], $revision_id, $show_all );
+			$result = $this->diff_service->compare_revisions( (int) $prev['id'], $revision_id, $show_all, $diff_layout );
 		} else {
-			$result = $this->diff_service->compare_revisions( 0, $revision_id, $show_all );
+			$result = $this->diff_service->compare_revisions( 0, $revision_id, $show_all, $diff_layout );
 		}
 
-		$html = $this->render_inline_diff_panel( $target, $result, $show_all, $return_filters );
+		$html = $this->render_inline_diff_panel( $target, $result, $show_all, $diff_layout, $return_filters );
 
 		wp_send_json_success(
 			array(
 				'revision_id' => $revision_id,
 				'diff_scope'  => $show_all ? 'all' : 'context',
+				'diff_layout' => $diff_layout,
 				'mode'        => (string) ( $result['mode'] ?? '' ),
 				'html'        => $html,
 			)
@@ -517,13 +546,16 @@ final class Admin_Page {
 	 * @param array<string, mixed>  $target         Target revision row.
 	 * @param array<string, mixed>  $result         Result from Diff_Service::compare_revisions().
 	 * @param bool                  $show_all       Whether full-file mode is active.
+	 * @param string                $diff_layout    Active diff layout ('unified' or 'split').
 	 * @param array<string, string> $return_filters Sanitized history filter parameters.
 	 * @return string Escaped HTML markup.
 	 */
-	private function render_inline_diff_panel( array $target, array $result, bool $show_all, array $return_filters ): string {
+	private function render_inline_diff_panel( array $target, array $result, bool $show_all, string $diff_layout, array $return_filters ): string {
 		$revision_id = (int) $target['id'];
 		$left_rev    = is_array( $result['left_revision'] ?? null ) ? $result['left_revision'] : null;
-		$detail_url  = self::get_diff_url( $revision_id, '', $return_filters, $show_all ? 'all' : '' );
+		$is_split    = Settings::DIFF_LAYOUT_SPLIT === $diff_layout;
+		$cm_mode     = (string) ( $result['cm_mode'] ?? '' );
+		$detail_url  = self::get_diff_url( $revision_id, '', $return_filters, $show_all ? 'all' : '', $diff_layout );
 
 		if ( null !== $left_rev ) {
 			$summary_text = sprintf(
@@ -546,7 +578,7 @@ final class Admin_Page {
 
 		ob_start();
 		?>
-		<div class="difftrace-inline-diff-panel" data-revision-id="<?php echo esc_attr( (string) $revision_id ); ?>" data-diff-scope="<?php echo esc_attr( $show_all ? 'all' : 'context' ); ?>">
+		<div class="difftrace-inline-diff-panel" data-revision-id="<?php echo esc_attr( (string) $revision_id ); ?>" data-diff-scope="<?php echo esc_attr( $show_all ? 'all' : 'context' ); ?>" data-diff-layout="<?php echo esc_attr( $diff_layout ); ?>">
 			<div class="difftrace-inline-diff-header">
 				<div class="difftrace-inline-diff-summary">
 					<strong><?php echo esc_html( $summary_text ); ?></strong>
@@ -564,6 +596,20 @@ final class Admin_Page {
 				</div>
 				<div class="difftrace-inline-diff-tools">
 					<?php if ( $has_text_diff ) : ?>
+						<button
+							type="button"
+							class="button button-small difftrace-inline-layout-toggle"
+							data-revision-id="<?php echo esc_attr( (string) $revision_id ); ?>"
+							data-target-layout="<?php echo esc_attr( $is_split ? Settings::DIFF_LAYOUT_UNIFIED : Settings::DIFF_LAYOUT_SPLIT ); ?>"
+						>
+							<?php
+							echo esc_html(
+								$is_split
+									? __( 'Unified view', 'difftrace' )
+									: __( 'Split view', 'difftrace' )
+							);
+							?>
+						</button>
 						<button
 							type="button"
 							class="button button-small difftrace-inline-scope-toggle"
@@ -592,14 +638,16 @@ final class Admin_Page {
 					<div class="notice notice-info inline"><p><?php echo esc_html( (string) $result['message'] ); ?></p></div>
 				<?php endif; ?>
 				<?php if ( '' !== (string) ( $result['diff_html'] ?? '' ) ) : ?>
-					<div class="difftrace-diff-container difftrace-diff-container--inline" role="region" aria-label="<?php esc_attr_e( 'File comparison table', 'difftrace' ); ?>" tabindex="0">
+					<div class="difftrace-diff-container difftrace-diff-container--inline" role="region" aria-label="<?php esc_attr_e( 'File comparison table', 'difftrace' ); ?>" tabindex="0" data-cm-mode="<?php echo esc_attr( $cm_mode ); ?>">
 						<?php echo wp_kses( (string) $result['diff_html'], Diff_View::get_allowed_diff_html() ); ?>
 					</div>
 				<?php endif; ?>
 			<?php elseif ( Diff_Service::MODE_SINGLE_VIEW === $result['mode'] ) : ?>
 				<div class="notice notice-info inline"><p><?php echo esc_html( (string) ( $result['message'] ?? '' ) ); ?></p></div>
 				<?php if ( Repository::STATUS_STORED === ( $target['storage_status'] ?? '' ) ) : ?>
-					<pre class="difftrace-code-viewer difftrace-code-viewer--inline" role="region" aria-label="<?php esc_attr_e( 'Stored file content', 'difftrace' ); ?>" tabindex="0"><code><?php echo esc_html( (string) ( $result['content_text'] ?? '' ) ); ?></code></pre>
+					<div class="difftrace-code-viewer difftrace-code-viewer--inline" role="region" aria-label="<?php esc_attr_e( 'Stored file content', 'difftrace' ); ?>" tabindex="0" data-cm-mode="<?php echo esc_attr( $cm_mode ); ?>">
+						<?php echo wp_kses( $this->diff_service->render_numbered_code_html( (string) ( $result['content_text'] ?? '' ) ), Diff_View::get_allowed_diff_html() ); ?>
+					</div>
 				<?php endif; ?>
 			<?php else : ?>
 				<div class="notice notice-info inline"><p><?php echo esc_html( (string) ( $result['message'] ?? '' ) ); ?></p></div>
@@ -707,9 +755,10 @@ final class Admin_Page {
 	 * @param string|int            $compare        '', 'none', 'current', or positive comparison revision ID.
 	 * @param array<string, string> $return_filters Optional sanitized history filters to preserve.
 	 * @param string                $diff_scope     Optional display scope ('all' for full file, '' or 'context' for ±3 lines).
+	 * @param string                $diff_layout    Optional layout override ('unified' or 'split').
 	 * @return string
 	 */
-	public static function get_diff_url( int $revision_id, string|int $compare = '', array $return_filters = array(), string $diff_scope = '' ): string {
+	public static function get_diff_url( int $revision_id, string|int $compare = '', array $return_filters = array(), string $diff_scope = '', string $diff_layout = '' ): string {
 		$args = array_merge(
 			$return_filters,
 			array(
@@ -726,6 +775,10 @@ final class Admin_Page {
 
 		if ( 'all' === $diff_scope ) {
 			$args['diff_scope'] = 'all';
+		}
+
+		if ( in_array( $diff_layout, Settings::ALLOWED_DIFF_LAYOUTS, true ) ) {
+			$args['diff_layout'] = $diff_layout;
 		}
 
 		return add_query_arg( $args, admin_url( 'tools.php' ) );
@@ -855,6 +908,7 @@ final class Admin_Page {
 		$active_slugs    = $this->settings->get_active_theme_slugs();
 		$additional      = $all_settings['additional_themes'];
 		$interval_labels = $this->settings->get_scan_interval_labels();
+		$layout_labels   = $this->settings->get_diff_layout_labels();
 		$status          = $this->scanner->get_status();
 		$latest_scan     = $status['latest_scan'];
 		$max_size_kb     = (int) round( (int) $all_settings['max_file_size'] / 1024 );
@@ -1101,6 +1155,43 @@ final class Admin_Page {
 									<span><?php esc_html_e( 'items (10 – 100 / Default: 20)', 'difftrace' ); ?></span>
 									<p class="description">
 										<?php esc_html_e( 'Controls how many revision entries are shown per page in the History list. Larger values may take longer when using "Expand all diffs".', 'difftrace' ); ?>
+									</p>
+								</td>
+							</tr>
+
+							<tr>
+								<th scope="row">
+									<label for="difftrace-diff-layout"><?php esc_html_e( 'Default Diff Layout', 'difftrace' ); ?></label>
+								</th>
+								<td>
+									<select id="difftrace-diff-layout" name="diff_layout">
+										<?php foreach ( $layout_labels as $key => $label ) : ?>
+											<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $all_settings['diff_layout'], $key ); ?>>
+												<?php echo esc_html( $label ); ?>
+											</option>
+										<?php endforeach; ?>
+									</select>
+									<p class="description">
+										<?php esc_html_e( 'Sets the default layout for inline diffs, full comparison pages, and restore previews. You can also switch between unified and split views directly on any diff.', 'difftrace' ); ?>
+									</p>
+								</td>
+							</tr>
+
+							<tr>
+								<th scope="row"><?php esc_html_e( 'Syntax Highlighting', 'difftrace' ); ?></th>
+								<td>
+									<label for="difftrace-syntax-highlight">
+										<input
+											type="checkbox"
+											id="difftrace-syntax-highlight"
+											name="syntax_highlight"
+											value="1"
+											<?php checked( ! empty( $all_settings['syntax_highlight'] ) ); ?>
+										/>
+										<?php esc_html_e( 'Enable CodeMirror syntax highlighting in diff and single-file views', 'difftrace' ); ?>
+									</label>
+									<p class="description">
+										<?php esc_html_e( 'Uses WordPress built-in CodeMirror to colorize PHP, CSS, JavaScript, HTML, and JSON code. Disabled by default to keep diff colors minimal and lightweight.', 'difftrace' ); ?>
 									</p>
 								</td>
 							</tr>

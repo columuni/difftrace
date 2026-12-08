@@ -19,7 +19,7 @@ DiffTrace helps WordPress administrators detect changes to theme files, compare 
 * **Dual Change Detection:** Records before-and-after changes made through the WordPress Theme File Editor, and detects external changes (such as FTP or SSH edits) via manual and scheduled scans.
 * **Works Without Theme Editor:** Even when `DISALLOW_FILE_EDIT` is enabled, scan-based detection and restoration continue to work normally.
 * **Database-Backed Storage:** Stores revision metadata and compressed file snapshots in dedicated database tables rather than writing history files under `/wp-content/`.
-* **Native WordPress Diffs:** Uses WordPress core diff classes (`Text_Diff` and `WP_Text_Diff_Renderer_Table`) for lightweight, accessible, and properly escaped side-by-side comparisons that preserve code indentation, collapse unchanged lines to ±3 lines of context by default, and allow switching to full-file view.
+* **Native WordPress Diffs:** Uses WordPress core diff classes (`Text_Diff` and `WP_Text_Diff_Renderer_Table`) for lightweight, accessible, and properly escaped diffs with real line numbers, preserved code indentation, unified (default) and split view switching, ±3-line context collapsing with a full-file toggle, and optional WordPress built-in CodeMirror syntax highlighting (off by default).
 * **Safe Restoration:** Automatically saves the current file state before restoring, requires confirmation of the exact action (create, overwrite, or delete), and writes via temporary files for safer replacement.
 * **Retention & Limits:** Automatically prunes expired snapshots while protecting the latest baseline state for each file, and enforces a configurable maximum file size limit.
 

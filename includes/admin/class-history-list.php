@@ -134,6 +134,15 @@ final class History_List extends \WP_List_Table {
 	}
 
 	/**
+	 * Defines the default primary column (first column) for WordPress mobile list-table layout.
+	 *
+	 * @return string
+	 */
+	protected function get_default_primary_column_name() {
+		return 'created_at';
+	}
+
+	/**
 	 * Sanitized return query parameters passed into diff/restore links.
 	 *
 	 * @var array<string, string>
@@ -237,7 +246,7 @@ final class History_List extends \WP_List_Table {
 			$this->get_columns(),
 			array(),
 			array(),
-			'relative_path',
+			'created_at',
 		);
 
 		$this->set_pagination_args(
@@ -373,7 +382,7 @@ final class History_List extends \WP_List_Table {
 		$id_text   = sprintf( '#%d', (int) $item['id'] );
 
 		return sprintf(
-			'<span class="difftrace-date">%s</span><br><span class="difftrace-meta-sub">%s</span>',
+			'<strong class="difftrace-date">%s</strong><br><span class="difftrace-meta-sub">%s</span>',
 			esc_html( $formatted ),
 			esc_html( $id_text )
 		);

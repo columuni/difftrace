@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DiffTrace 0.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 12:51+0000\n"
+"POT-Creation-Date: 2026-12-08 11:47+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -21,468 +21,502 @@ msgstr ""
 
 #: includes/admin/class-admin-page.php:160
 #: includes/admin/class-admin-page.php:161
-#: includes/admin/class-admin-page.php:259
+#: includes/admin/class-admin-page.php:272
 msgid "DiffTrace"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:205
+#: includes/admin/class-admin-page.php:216
 msgid "Starting scan..."
 msgstr ""
 
 #. translators: 1: Processed files count, 2: Total files count.
-#: includes/admin/class-admin-page.php:207
+#: includes/admin/class-admin-page.php:218
 msgid "Scanning theme files: %1$d / %2$d..."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:208
+#: includes/admin/class-admin-page.php:219
 msgid "Checking deleted files and finalizing scan..."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:209
+#: includes/admin/class-admin-page.php:220
 msgid "Scan completed. Reloading status..."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:210
+#: includes/admin/class-admin-page.php:221
 msgid "Scan completed with some read errors. Reloading status..."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:211
+#: includes/admin/class-admin-page.php:222
 msgid "Scan failed due to a communication or server error."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:212
+#: includes/admin/class-admin-page.php:223
 msgid "Loading diff..."
 msgstr ""
 
 #. translators: 1: Loaded diffs count, 2: Total diffs count.
-#: includes/admin/class-admin-page.php:214
+#: includes/admin/class-admin-page.php:225
 msgid "Loading diffs: %1$d / %2$d..."
 msgstr ""
 
 #. translators: %d: Number of expanded diffs.
-#: includes/admin/class-admin-page.php:216
+#: includes/admin/class-admin-page.php:227
 msgid "Expanded %d diffs."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:217
-#: includes/admin/class-admin-page.php:589
+#: includes/admin/class-admin-page.php:228
+#: includes/admin/class-admin-page.php:626
 msgid "Failed to load diff."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:218
+#: includes/admin/class-admin-page.php:229
 msgid "Retry"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:219
+#: includes/admin/class-admin-page.php:230
 #: includes/admin/class-history-list.php:502
 msgid "Open Diff"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:220
+#: includes/admin/class-admin-page.php:231
 #: includes/admin/class-history-list.php:503
 msgid "Collapse"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:231
+#: includes/admin/class-admin-page.php:242
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:264
+#: includes/admin/class-admin-page.php:277
 msgid "DiffTrace sections"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:270
+#: includes/admin/class-admin-page.php:283
 msgid "History"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:277
+#: includes/admin/class-admin-page.php:290
 msgid "Settings & Scan"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:307
-#: includes/admin/class-admin-page.php:343
-#: includes/admin/class-admin-page.php:384
+#: includes/admin/class-admin-page.php:320
+#: includes/admin/class-admin-page.php:360
+#: includes/admin/class-admin-page.php:401
 msgid "You do not have permission to perform this action."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:331
+#: includes/admin/class-admin-page.php:348
 msgid "Settings saved."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:352
-#: includes/admin/class-admin-page.php:483
+#: includes/admin/class-admin-page.php:369
+#: includes/admin/class-admin-page.php:501
 msgid "Invalid revision ID."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:359
+#: includes/admin/class-admin-page.php:376
 msgid "Please check the confirmation box before deleting the file from the server."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:372
+#: includes/admin/class-admin-page.php:389
 msgid "Restore failed."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:391
+#: includes/admin/class-admin-page.php:408
 msgid "Could not start scan."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:397
-#: includes/admin/class-admin-page.php:420
+#: includes/admin/class-admin-page.php:414
+#: includes/admin/class-admin-page.php:437
 msgid "Scan completed."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:404
+#: includes/admin/class-admin-page.php:421
 msgid "Scan failed."
 msgstr ""
 
 #. translators: 1: Processed files, 2: Total files.
-#: includes/admin/class-admin-page.php:413
+#: includes/admin/class-admin-page.php:430
 msgid "Partial scan batch completed (%1$d / %2$d). Remaining files will continue via background schedule, or enable JavaScript for interactive progress."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:432
-#: includes/admin/class-admin-page.php:450
-#: includes/admin/class-admin-page.php:471
+#: includes/admin/class-admin-page.php:449
+#: includes/admin/class-admin-page.php:467
+#: includes/admin/class-admin-page.php:488
 msgid "Permission denied."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:488
-#: includes/admin/class-diff-view.php:74
+#: includes/admin/class-admin-page.php:506
+#: includes/admin/class-diff-view.php:78
 msgid "The requested revision could not be found."
 msgstr ""
 
 #. translators: 1: Previous revision ID, 2: Target revision ID.
-#: includes/admin/class-admin-page.php:531
+#: includes/admin/class-admin-page.php:554
 msgid "Comparing #%1$d → #%2$d"
 msgstr ""
 
 #. translators: %d: Revision ID.
-#: includes/admin/class-admin-page.php:538
+#: includes/admin/class-admin-page.php:561
 msgid "Single revision (#%d)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:558
-#: includes/admin/class-diff-view.php:199
+#: includes/admin/class-admin-page.php:581
+#: includes/admin/class-diff-view.php:209
 msgid "Showing all lines in the file."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:559
-#: includes/admin/class-diff-view.php:200
+#: includes/admin/class-admin-page.php:582
+#: includes/admin/class-diff-view.php:210
 msgid "Showing changes with 3 lines of context."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:576
-#: includes/admin/class-diff-view.php:210
+#: includes/admin/class-admin-page.php:599
+#: includes/admin/class-diff-view.php:221
+msgid "Unified view"
+msgstr ""
+
+#: includes/admin/class-admin-page.php:600
+#: includes/admin/class-diff-view.php:228
+msgid "Split view"
+msgstr ""
+
+#: includes/admin/class-admin-page.php:613
+#: includes/admin/class-diff-view.php:237
 msgid "Changes only (±3 lines)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:577
-#: includes/admin/class-diff-view.php:217
+#: includes/admin/class-admin-page.php:614
+#: includes/admin/class-diff-view.php:244
 msgid "Show all lines"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:583
+#: includes/admin/class-admin-page.php:620
 msgid "Open Full Comparison"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:595
-#: includes/admin/class-diff-view.php:221
+#: includes/admin/class-admin-page.php:632
+#: includes/admin/class-diff-view.php:249
 msgid "File comparison table"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:602
-#: includes/admin/class-diff-view.php:228
+#: includes/admin/class-admin-page.php:639
+#: includes/admin/class-diff-view.php:256
 msgid "Stored file content"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:781
+#: includes/admin/class-admin-page.php:825
 msgid "Invalid request method."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:797
+#: includes/admin/class-admin-page.php:841
 msgid "Initial Baseline Scan Needed:"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:798
+#: includes/admin/class-admin-page.php:842
 msgid "One or more monitored themes do not have a baseline snapshot yet. Run a scan from the Settings & Scan tab to create the initial baseline. Changes made before the first scan cannot be retrieved."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:801
+#: includes/admin/class-admin-page.php:845
 msgid "Open Settings & Scan"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:813
+#: includes/admin/class-admin-page.php:857
 msgid "File Modifications Disabled (DISALLOW_FILE_MODS):"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:814
+#: includes/admin/class-admin-page.php:858
 msgid "DISALLOW_FILE_MODS is enabled in this environment. Scan-based change detection and diff inspection remain active, while file restoration is disabled for safety."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:822
+#: includes/admin/class-admin-page.php:866
 msgid "Theme File Editor Disabled:"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:823
+#: includes/admin/class-admin-page.php:867
 msgid "The WordPress Theme File Editor is currently disabled in this environment. Scan-based change detection and restoration are running normally."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:839
+#: includes/admin/class-admin-page.php:883
 msgid "Scope: DiffTrace tracks server-side theme files only. Block theme Site Editor customizations stored in the database (templates, template parts, Global Styles) are not monitored."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:865
+#: includes/admin/class-admin-page.php:910
 msgid "Manual Scan & Status"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:877
+#: includes/admin/class-admin-page.php:922
 msgid "Scan Now"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:880
+#: includes/admin/class-admin-page.php:925
 msgid "A scan is currently in progress."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:889
+#: includes/admin/class-admin-page.php:934
 msgid "Theme scan progress"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:903
+#: includes/admin/class-admin-page.php:948
 msgid "Last Scan Time"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:910
+#: includes/admin/class-admin-page.php:955
 msgid "No scans have been run yet."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:916
+#: includes/admin/class-admin-page.php:961
 msgid "Last Scan Result"
 msgstr ""
 
 #. translators: 1: Processed files, 2: Baseline count, 3: Added count, 4: Modified count, 5: Deleted count, 6: Error count.
-#: includes/admin/class-admin-page.php:926
+#: includes/admin/class-admin-page.php:971
 msgid "Files: %1$d | Baseline: %2$d | Added: %3$d | Modified: %4$d | Deleted: %5$d | Errors: %6$d"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:943
+#: includes/admin/class-admin-page.php:988
 msgid "Next Scheduled Scan"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:947
-#: includes/class-settings.php:263
+#: includes/admin/class-admin-page.php:992
+#: includes/class-settings.php:293
 msgid "Disabled (manual scan only)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:952
+#: includes/admin/class-admin-page.php:997
 msgid "Not scheduled"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:962
+#: includes/admin/class-admin-page.php:1007
 msgid "Last Scan Errors / Failure Reasons"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:983
+#: includes/admin/class-admin-page.php:1028
 msgid "Note: Scheduled scans rely on WP-Cron and may not run at the exact scheduled time depending on site traffic. If a file is changed multiple times between scans, intermediate versions between scans are not recorded."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:988
+#: includes/admin/class-admin-page.php:1033
 msgid "Monitoring & Retention Settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:997
-#: includes/admin/class-admin-page.php:1000
+#: includes/admin/class-admin-page.php:1042
+#: includes/admin/class-admin-page.php:1045
 msgid "Monitored Themes"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1002
+#: includes/admin/class-admin-page.php:1047
 msgid "The active theme (and its parent theme, if applicable) is always monitored automatically. You may also monitor additional installed themes:"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1022
+#: includes/admin/class-admin-page.php:1067
 msgid "(Active / Parent — always monitored)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1032
+#: includes/admin/class-admin-page.php:1077
 msgid "Scheduled Scan Interval"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1047
+#: includes/admin/class-admin-page.php:1092
 msgid "History Retention Period (Days)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1059
+#: includes/admin/class-admin-page.php:1104
 msgid "days"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1061
+#: includes/admin/class-admin-page.php:1106
 msgid "Older revisions and unreferenced snapshots are pruned daily. The latest active revision for each file is always protected to maintain an accurate baseline."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1068
+#: includes/admin/class-admin-page.php:1113
 msgid "Maximum Snapshot File Size (KB)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1080
+#: includes/admin/class-admin-page.php:1125
 msgid "KB (100 KB – 10,240 KB / Default: 1,024 KB = 1 MB)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1082
+#: includes/admin/class-admin-page.php:1127
 msgid "Files larger than this limit are still detected when changed, with the size limit reason recorded, but their contents are not stored for diffing or restoration."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1089
+#: includes/admin/class-admin-page.php:1134
 msgid "History Items Per Page"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1101
+#: includes/admin/class-admin-page.php:1146
 msgid "items (10 – 100 / Default: 20)"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1103
+#: includes/admin/class-admin-page.php:1148
 msgid "Controls how many revision entries are shown per page in the History list. Larger values may take longer when using \"Expand all diffs\"."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1110
+#: includes/admin/class-admin-page.php:1155
+msgid "Default Diff Layout"
+msgstr ""
+
+#: includes/admin/class-admin-page.php:1166
+msgid "Sets the default layout for inline diffs, full comparison pages, and restore previews. You can also switch between unified and split views directly on any diff."
+msgstr ""
+
+#: includes/admin/class-admin-page.php:1172
+msgid "Syntax Highlighting"
+msgstr ""
+
+#: includes/admin/class-admin-page.php:1182
+msgid "Enable CodeMirror syntax highlighting in diff and single-file views"
+msgstr ""
+
+#: includes/admin/class-admin-page.php:1185
+msgid "Uses WordPress built-in CodeMirror to colorize PHP, CSS, JavaScript, HTML, and JSON code. Disabled by default to keep diff colors minimal and lightweight."
+msgstr ""
+
+#: includes/admin/class-admin-page.php:1192
 msgid "Save Settings"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1114
+#: includes/admin/class-admin-page.php:1196
 msgid "Monitoring Scope & Exclusions"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1116
+#: includes/admin/class-admin-page.php:1198
 msgid "Only theme files stored on the server are monitored and restorable."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1117
+#: includes/admin/class-admin-page.php:1199
 msgid "Block theme Site Editor edits saved in the WordPress database (templates, template parts, Global Styles) are outside the scope of DiffTrace."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1118
+#: includes/admin/class-admin-page.php:1200
 msgid "Symbolic links, paths outside theme directories, temporary restore files (.difftrace-tmp-*), and .git / .svn / .hg / node_modules / .DS_Store / Thumbs.db / desktop.ini are automatically excluded."
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1176
+#: includes/admin/class-admin-page.php:1258
 msgid "Running"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1177
+#: includes/admin/class-admin-page.php:1259
 msgid "Completed"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1178
+#: includes/admin/class-admin-page.php:1260
 msgid "Completed with read errors"
 msgstr ""
 
-#: includes/admin/class-admin-page.php:1179
+#: includes/admin/class-admin-page.php:1261
 msgid "Failed"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:75
-#: includes/admin/class-diff-view.php:116
+#: includes/admin/class-diff-view.php:79
+#: includes/admin/class-diff-view.php:121
 #: includes/admin/class-restore-view.php:64
 #: includes/admin/class-restore-view.php:169
 msgid "Back to History"
 msgstr ""
 
 #. translators: 1: Theme slug, 2: File relative path.
-#: includes/admin/class-diff-view.php:124
+#: includes/admin/class-diff-view.php:129
 msgid "Diff: %1$s / %2$s"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:143
+#: includes/admin/class-diff-view.php:151
 msgid "Left (Compare From):"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:146
+#: includes/admin/class-diff-view.php:154
 msgid "— None (Single revision view) —"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:149
-#: includes/admin/class-diff-view.php:287
-#: includes/class-diff-service.php:288
+#: includes/admin/class-diff-view.php:157
+#: includes/admin/class-diff-view.php:318
+#: includes/class-diff-service.php:295
 msgid "Current file on server"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:158
+#: includes/admin/class-diff-view.php:166
 msgid "Right (Target Revision):"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:167
+#: includes/admin/class-diff-view.php:175
 msgid "Compare"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:170
+#: includes/admin/class-diff-view.php:178
 msgid "Compare with Current Server File"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:176
+#: includes/admin/class-diff-view.php:184
 msgid "Left Version"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:179
+#: includes/admin/class-diff-view.php:187
 msgid "Right Version (Selected)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:204
+#: includes/admin/class-diff-view.php:215
+msgid "Diff layout"
+msgstr ""
+
+#: includes/admin/class-diff-view.php:231
 msgid "Diff display mode"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:286
+#: includes/admin/class-diff-view.php:317
 msgid "Revision"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:289
+#: includes/admin/class-diff-view.php:320
 #: includes/admin/class-history-list.php:127
 msgid "Date & Time"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:292
+#: includes/admin/class-diff-view.php:323
 msgid "Change / Source"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:305
+#: includes/admin/class-diff-view.php:336
 msgid "File Size"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:311
+#: includes/admin/class-diff-view.php:342
 msgid "N/A (file deleted)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:316
+#: includes/admin/class-diff-view.php:347
 msgid "Checksum (SHA-256)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:322
+#: includes/admin/class-diff-view.php:353
 msgid "(Show full)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:347
+#: includes/admin/class-diff-view.php:378
 msgid "Restore This Revision"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:356
+#: includes/admin/class-diff-view.php:387
 msgid "Proceed to Restore Confirmation (Create File)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:357
+#: includes/admin/class-diff-view.php:388
 msgid "Proceed to Restore Confirmation (Overwrite File)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:358
+#: includes/admin/class-diff-view.php:389
 msgid "Proceed to Restore Confirmation (Delete File)"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:359
+#: includes/admin/class-diff-view.php:390
 msgid "Proceed to Restore Confirmation"
 msgstr ""
 
-#: includes/admin/class-diff-view.php:370
+#: includes/admin/class-diff-view.php:401
 msgid "Looking to recover the deleted file instead?"
 msgstr ""
 
 #. translators: %d: Previous saved revision ID.
-#: includes/admin/class-diff-view.php:376
+#: includes/admin/class-diff-view.php:407
 msgid "Open restore confirmation for previous saved version (#%d)"
 msgstr ""
 
@@ -532,22 +566,22 @@ msgid "All change types"
 msgstr ""
 
 #: includes/admin/class-history-list.php:290
-#: includes/class-diff-service.php:367
+#: includes/class-diff-service.php:377
 msgid "Baseline"
 msgstr ""
 
 #: includes/admin/class-history-list.php:291
-#: includes/class-diff-service.php:368
+#: includes/class-diff-service.php:378
 msgid "Added"
 msgstr ""
 
 #: includes/admin/class-history-list.php:292
-#: includes/class-diff-service.php:369
+#: includes/class-diff-service.php:379
 msgid "Modified"
 msgstr ""
 
 #: includes/admin/class-history-list.php:293
-#: includes/class-diff-service.php:370
+#: includes/class-diff-service.php:380
 msgid "Deleted"
 msgstr ""
 
@@ -560,22 +594,22 @@ msgid "All sources"
 msgstr ""
 
 #: includes/admin/class-history-list.php:299
-#: includes/class-diff-service.php:383
+#: includes/class-diff-service.php:393
 msgid "Theme Editor"
 msgstr ""
 
 #: includes/admin/class-history-list.php:300
-#: includes/class-diff-service.php:384
+#: includes/class-diff-service.php:394
 msgid "Scan"
 msgstr ""
 
 #: includes/admin/class-history-list.php:301
-#: includes/class-diff-service.php:385
+#: includes/class-diff-service.php:395
 msgid "Restore"
 msgstr ""
 
 #: includes/admin/class-history-list.php:302
-#: includes/class-diff-service.php:386
+#: includes/class-diff-service.php:396
 msgid "Pre-restore backup"
 msgstr ""
 
@@ -820,104 +854,120 @@ msgid "Unavailable"
 msgstr ""
 
 #. translators: 1: Left file line range, 2: Right file line range.
-#: includes/class-diff-renderer.php:143
+#: includes/class-diff-renderer.php:181
 msgid "… Unchanged lines omitted — Left lines %1$s / Right lines %2$s"
 msgstr ""
 
 #. translators: 1: Left file line range, 2: Right file line range.
-#: includes/class-diff-renderer.php:151
+#: includes/class-diff-renderer.php:189
 msgid "Left lines %1$s / Right lines %2$s"
 msgstr ""
 
-#: includes/class-diff-renderer.php:194
+#: includes/class-diff-renderer.php:451
 msgid "… Remaining unchanged lines omitted"
 msgstr ""
 
-#: includes/class-diff-service.php:78
-#: includes/class-diff-service.php:193
+#: includes/class-diff-renderer.php:505
+msgid "Added:"
+msgstr ""
+
+#: includes/class-diff-renderer.php:519
+msgid "Deleted:"
+msgstr ""
+
+#: includes/class-diff-service.php:80
+#: includes/class-diff-service.php:200
 #: includes/class-restorer.php:73
 msgid "The selected revision could not be found."
 msgstr ""
 
-#: includes/class-diff-service.php:85
+#: includes/class-diff-service.php:87
 msgid "The comparison revision could not be found."
 msgstr ""
 
-#: includes/class-diff-service.php:92
+#: includes/class-diff-service.php:94
 msgid "Cannot compare revisions from different theme files."
 msgstr ""
 
-#: includes/class-diff-service.php:119
+#: includes/class-diff-service.php:121
 msgid "One or both revisions exceeded the maximum snapshot size limit, so text diff is unavailable."
 msgstr ""
 
-#: includes/class-diff-service.php:137
+#: includes/class-diff-service.php:139
 msgid "Binary file: both selected revisions have identical content."
 msgstr ""
 
-#: includes/class-diff-service.php:138
+#: includes/class-diff-service.php:140
 msgid "Binary file: change detected. Text diff is not available for binary files."
 msgstr ""
 
-#: includes/class-diff-service.php:154
+#: includes/class-diff-service.php:156
 msgid "No textual differences between the selected revisions."
 msgstr ""
 
-#: includes/class-diff-service.php:168
+#: includes/class-diff-service.php:171
 msgid "Only line endings (CRLF/LF) differ between the selected revisions."
 msgstr ""
 
-#: includes/class-diff-service.php:226
+#: includes/class-diff-service.php:233
 msgid "Could not read current file on server."
 msgstr ""
 
-#: includes/class-diff-service.php:248
+#: includes/class-diff-service.php:255
 msgid "Either the selected revision or the current server file exceeds the maximum size limit, so text diff is unavailable."
 msgstr ""
 
-#: includes/class-diff-service.php:266
+#: includes/class-diff-service.php:273
 msgid "Binary file: the selected revision matches the current file on the server."
 msgstr ""
 
-#: includes/class-diff-service.php:267
+#: includes/class-diff-service.php:274
 msgid "Binary file: content differs from the current file on the server. Text diff is not available."
 msgstr ""
 
-#: includes/class-diff-service.php:281
+#: includes/class-diff-service.php:288
 msgid "The selected revision is identical to the current file on the server."
 msgstr ""
 
-#: includes/class-diff-service.php:295
+#: includes/class-diff-service.php:303
 msgid "Only line endings (CRLF/LF) differ from the current file on the server."
 msgstr ""
 
 #. translators: 1: Revision ID, 2: Formatted date/time, 3: Event type, 4: Source.
-#: includes/class-diff-service.php:324
+#: includes/class-diff-service.php:334
 msgid "#%1$d — %2$s (%3$s / %4$s)"
 msgstr ""
 
-#: includes/class-diff-service.php:387
+#: includes/class-diff-service.php:397
 msgid "Current file"
 msgstr ""
 
-#: includes/class-diff-service.php:447
+#: includes/class-diff-service.php:457
 msgid "Failed to load snapshot."
 msgstr ""
 
-#: includes/class-diff-service.php:478
+#: includes/class-diff-service.php:488
 msgid "This revision exceeded the maximum snapshot size limit. Only change detection metadata is available."
 msgstr ""
 
-#: includes/class-diff-service.php:492
+#: includes/class-diff-service.php:502
 msgid "Binary file: change detected. Text view and diff are not available."
 msgstr ""
 
-#: includes/class-diff-service.php:506
+#: includes/class-diff-service.php:519
 msgid "This revision represents a state where the file did not exist on the server."
 msgstr ""
 
-#: includes/class-diff-service.php:507
+#: includes/class-diff-service.php:520
 msgid "Showing the stored text content of this revision without a comparison target."
+msgstr ""
+
+#: includes/class-diff-service.php:684
+msgid "Old line"
+msgstr ""
+
+#: includes/class-diff-service.php:685
+msgid "New line"
 msgstr ""
 
 #. translators: 1: Actual file size, 2: Configured maximum size.
@@ -974,7 +1024,7 @@ msgid "DiffTrace requires WordPress %1$s or higher. Your site is running WordPre
 msgstr ""
 
 #: includes/class-installer.php:240
-#: includes/class-settings.php:260
+#: includes/class-settings.php:290
 msgid "Every 6 hours"
 msgstr ""
 
@@ -1238,14 +1288,22 @@ msgstr ""
 msgid "The previous scan timed out or terminated unexpectedly before completion."
 msgstr ""
 
-#: includes/class-settings.php:259
+#: includes/class-settings.php:289
 msgid "Every hour"
 msgstr ""
 
-#: includes/class-settings.php:261
+#: includes/class-settings.php:291
 msgid "Every 12 hours"
 msgstr ""
 
-#: includes/class-settings.php:262
+#: includes/class-settings.php:292
 msgid "Once daily"
+msgstr ""
+
+#: includes/class-settings.php:304
+msgid "Unified (top-to-bottom, recommended for long code)"
+msgstr ""
+
+#: includes/class-settings.php:305
+msgid "Split (side-by-side)"
 msgstr ""

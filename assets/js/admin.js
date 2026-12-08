@@ -1,11 +1,230 @@
 /**
  * DiffTrace WordPress admin interactivity:
  * - Chunked AJAX manual theme scanning with accessible progress updates
- * - Expandable inline diff previews with expand-all / collapse-all controls
+ * - Expandable inline diff previews with expand-all / collapse-all and layout toggles
+ * - Optional WordPress CodeMirror syntax highlighting for diff and single-file views
  * - Destructive delete confirmation checkbox guard
  */
 ( function () {
 	'use strict';
+
+	function collectCodeTextNodes( node, list ) {
+		var child = node.firstChild;
+		while ( child ) {
+			if ( child.nodeType === 3 ) {
+				list.push( child );
+			} else if ( child.nodeType === 1 ) {
+				if (
+					! child.classList.contains( 'dashicons' ) &&
+					! child.classList.contains( 'screen-reader-text' )
+				) {
+					collectCodeTextNodes( child, list );
+				}
+			}
+			child = child.nextSibling;
+		}
+	}
+
+	function highlightCodeCell( cm, cell, mode, state ) {
+		if ( ! cell || ! mode || ! state ) {
+			return;
+		}
+
+		var textNodes = [];
+		collectCodeTextNodes( cell, textNodes );
+		if ( ! textNodes.length ) {
+			return;
+		}
+
+		var segments = [];
+		var fullText = '';
+		for ( var i = 0; i < textNodes.length; i++ ) {
+			var val   = textNodes[ i ].nodeValue || '';
+			var start = fullText.length;
+			fullText += val;
+			segments.push( {
+				node: textNodes[ i ],
+				start: start,
+				end: fullText.length
+			} );
+		}
+
+		if ( ! fullText.length ) {
+			if ( mode.blankLine ) {
+				mode.blankLine( state );
+			}
+			return;
+		}
+
+		var stream = new cm.StringStream( fullText, 4 );
+		var tokens = [];
+
+		while ( ! stream.eol() ) {
+			var tokStart = stream.pos;
+			var style    = mode.token( stream, state );
+			if ( stream.pos === tokStart ) {
+				stream.next();
+			}
+			tokens.push( {
+				start: tokStart,
+				end: stream.pos,
+				style: style || ''
+			} );
+		}
+
+		if ( ! tokens.length ) {
+			return;
+		}
+
+		var tokIdx = 0;
+		for ( var s = 0; s < segments.length; s++ ) {
+			var seg = segments[ s ];
+			if ( seg.end <= seg.start ) {
+				continue;
+			}
+
+			while ( tokIdx < tokens.length && tokens[ tokIdx ].end <= seg.start ) {
+				tokIdx++;
+			}
+
+			var frag       = document.createDocumentFragment();
+			var hasStyled  = false;
+			var cursorIdx  = tokIdx;
+
+			while ( cursorIdx < tokens.length && tokens[ cursorIdx ].start < seg.end ) {
+				var tok      = tokens[ cursorIdx ];
+				var sliceBeg = Math.max( seg.start, tok.start );
+				var sliceEnd = Math.min( seg.end, tok.end );
+
+				if ( sliceEnd > sliceBeg ) {
+					var chunk = fullText.slice( sliceBeg, sliceEnd );
+					if ( tok.style ) {
+						var span = document.createElement( 'span' );
+						span.className = 'cm-' + tok.style.trim().replace( /\s+/g, ' cm-' );
+						span.textContent = chunk;
+						frag.appendChild( span );
+						hasStyled = true;
+					} else {
+						frag.appendChild( document.createTextNode( chunk ) );
+					}
+				}
+
+				if ( tok.end <= seg.end ) {
+					cursorIdx++;
+				} else {
+					break;
+				}
+			}
+
+			if ( hasStyled && seg.node.parentNode ) {
+				seg.node.parentNode.replaceChild( frag, seg.node );
+			}
+		}
+	}
+
+	function cloneState( cm, mode, state ) {
+		if ( typeof cm.copyState === 'function' ) {
+			return cm.copyState( mode, state );
+		}
+		return state;
+	}
+
+	function highlightContainer( cm, container ) {
+		if ( ! container || container.dataset.cmHighlighted === '1' ) {
+			return;
+		}
+
+		var modeSpec = ( container.dataset.cmMode || '' ).trim();
+		if ( ! modeSpec ) {
+			return;
+		}
+
+		var mode = cm.getMode( cm.defaults || {}, modeSpec );
+		if ( ! mode || mode.name === 'null' || typeof mode.token !== 'function' ) {
+			return;
+		}
+
+		var codeTable = container.querySelector( 'table.difftrace-code-table' );
+		if ( codeTable ) {
+			var singleState = cm.startState( mode );
+			var codeCells   = codeTable.querySelectorAll( 'tbody td.difftrace-line-code' );
+			for ( var i = 0; i < codeCells.length; i++ ) {
+				highlightCodeCell( cm, codeCells[ i ], mode, singleState );
+			}
+			container.classList.add( 'cm-s-default', 'difftrace-syntax-active' );
+			container.dataset.cmHighlighted = '1';
+			return;
+		}
+
+		var diffTable = container.querySelector( 'table.diff' );
+		if ( ! diffTable ) {
+			return;
+		}
+
+		var isSplit    = diffTable.classList.contains( 'is-split-view' );
+		var leftState  = cm.startState( mode );
+		var rightState = cm.startState( mode );
+		var rows       = diffTable.querySelectorAll( 'tbody tr' );
+
+		for ( var r = 0; r < rows.length; r++ ) {
+			var row = rows[ r ];
+			if ( row.classList.contains( 'difftrace-diff-hunk' ) ) {
+				leftState  = cm.startState( mode );
+				rightState = cm.startState( mode );
+				continue;
+			}
+
+			if ( isSplit ) {
+				var cells = row.children;
+				if ( cells.length >= 4 ) {
+					var leftCell  = cells[ 1 ];
+					var rightCell = cells[ 3 ];
+					if ( leftCell && ! leftCell.classList.contains( 'diff-empty' ) ) {
+						highlightCodeCell( cm, leftCell, mode, leftState );
+					}
+					if ( rightCell && ! rightCell.classList.contains( 'diff-empty' ) ) {
+						highlightCodeCell( cm, rightCell, mode, rightState );
+					}
+				}
+			} else {
+				var codeCell = row.querySelector( 'td.diff-context, td.diff-deletedline, td.diff-addedline' );
+				if ( ! codeCell ) {
+					continue;
+				}
+				if ( codeCell.classList.contains( 'diff-deletedline' ) ) {
+					highlightCodeCell( cm, codeCell, mode, leftState );
+				} else if ( codeCell.classList.contains( 'diff-addedline' ) ) {
+					highlightCodeCell( cm, codeCell, mode, rightState );
+				} else {
+					highlightCodeCell( cm, codeCell, mode, rightState );
+					leftState = cloneState( cm, mode, rightState );
+				}
+			}
+		}
+
+		container.classList.add( 'cm-s-default', 'difftrace-syntax-active' );
+		container.dataset.cmHighlighted = '1';
+	}
+
+	function highlightSyntax( root ) {
+		if ( typeof window.difftraceAdmin === 'undefined' || ! window.difftraceAdmin.syntaxHighlight ) {
+			return;
+		}
+		var cm = window.wp && window.wp.CodeMirror ? window.wp.CodeMirror : null;
+		if ( ! cm || typeof cm.getMode !== 'function' || typeof cm.StringStream !== 'function' ) {
+			return;
+		}
+
+		var scopeRoot  = root || document;
+		var containers = scopeRoot.querySelectorAll( '.difftrace-diff-container[data-cm-mode], .difftrace-code-viewer[data-cm-mode]' );
+		for ( var i = 0; i < containers.length; i++ ) {
+			try {
+				highlightContainer( cm, containers[ i ] );
+			} catch ( e ) {
+				// Fail gracefully and keep plain escaped diff/code visible.
+			}
+		}
+	}
 
 	function postAjax( ajaxUrl, params, fallbackErrorMessage ) {
 		var body = new URLSearchParams();
@@ -251,7 +470,7 @@
 				row.hidden = ! expanded;
 			}
 			if ( parentRow ) {
-				parentRow.classList.toggle( 'is-expanded', expanded );
+				parentRow.classList.toggle( 'difftrace-row-expanded', expanded );
 			}
 			if ( toggleBtn ) {
 				toggleBtn.setAttribute( 'aria-expanded', expanded ? 'true' : 'false' );
@@ -294,7 +513,7 @@
 			body.appendChild( notice );
 		}
 
-		function loadInlineDiff( revisionId, scope ) {
+		function loadInlineDiff( revisionId, scope, layout ) {
 			var row = getInlineRow( revisionId );
 			if ( ! row ) {
 				return Promise.resolve( false );
@@ -305,10 +524,14 @@
 				return Promise.resolve( false );
 			}
 
-			var targetScope = scope === 'all' ? 'all' : 'context';
-			var myReqId     = ++reqSeq;
+			var targetScope  = scope === 'all' ? 'all' : 'context';
+			var targetLayout = ( layout === 'split' || layout === 'unified' )
+				? layout
+				: ( row.dataset.layout || cfg.defaultLayout || 'unified' );
+			var myReqId = ++reqSeq;
 			inFlight[ revisionId ] = myReqId;
-			row.dataset.scope = targetScope;
+			row.dataset.scope      = targetScope;
+			row.dataset.layout     = targetLayout;
 
 			renderLoading( body );
 
@@ -316,11 +539,12 @@
 				action: 'difftrace_inline_diff',
 				nonce: cfg.diffNonce,
 				revision_id: String( revisionId ),
-				diff_scope: targetScope
+				diff_scope: targetScope,
+				diff_layout: targetLayout
 			};
 
 			Object.keys( returnFilters ).forEach( function ( key ) {
-				if ( key !== 'action' && key !== 'nonce' && key !== 'revision_id' && key !== 'diff_scope' ) {
+				if ( key !== 'action' && key !== 'nonce' && key !== 'revision_id' && key !== 'diff_scope' && key !== 'diff_layout' ) {
 					params[ key ] = String( returnFilters[ key ] );
 				}
 			} );
@@ -347,6 +571,8 @@
 				body.innerHTML     = payload.data.html;
 				row.dataset.loaded = '1';
 				row.dataset.scope  = payload.data.diff_scope || targetScope;
+				row.dataset.layout = payload.data.diff_layout || targetLayout;
+				highlightSyntax( body );
 				syncBulkButtons();
 				return true;
 			} ).catch( function () {
@@ -373,6 +599,24 @@
 		}
 
 		table.addEventListener( 'click', function ( event ) {
+			var toggleRowBtn = event.target.closest( '.toggle-row' );
+			if ( toggleRowBtn ) {
+				var toggleParentRow = toggleRowBtn.closest( 'tr.difftrace-history-row' );
+				if ( toggleParentRow && toggleParentRow.dataset.revisionId ) {
+					var toggleRevId = toggleParentRow.dataset.revisionId;
+					window.setTimeout( function () {
+						if ( ! toggleParentRow.classList.contains( 'is-expanded' ) ) {
+							var inlineRow = getInlineRow( toggleRevId );
+							if ( inlineRow && ! inlineRow.hidden ) {
+								setRowExpanded( toggleRevId, false );
+								syncBulkButtons();
+							}
+						}
+					}, 0 );
+				}
+				return;
+			}
+
 			var toggleBtn = event.target.closest( '.difftrace-inline-toggle' );
 			if ( toggleBtn ) {
 				var revId = toggleBtn.dataset.revisionId;
@@ -386,7 +630,19 @@
 				syncBulkButtons();
 
 				if ( willExpand && row.dataset.loaded !== '1' ) {
-					loadInlineDiff( revId, row.dataset.scope || 'context' );
+					loadInlineDiff( revId, row.dataset.scope || 'context', row.dataset.layout || cfg.defaultLayout || 'unified' );
+				}
+				return;
+			}
+
+			var layoutBtn = event.target.closest( '.difftrace-inline-layout-toggle' );
+			if ( layoutBtn ) {
+				var layoutRevId  = layoutBtn.dataset.revisionId;
+				var targetLayout = layoutBtn.dataset.targetLayout || 'split';
+				var layoutRow    = getInlineRow( layoutRevId );
+				if ( layoutRevId ) {
+					layoutBtn.disabled = true;
+					loadInlineDiff( layoutRevId, ( layoutRow && layoutRow.dataset.scope ) || 'context', targetLayout );
 				}
 				return;
 			}
@@ -395,9 +651,10 @@
 			if ( scopeBtn ) {
 				var scopeRevId  = scopeBtn.dataset.revisionId;
 				var targetScope = scopeBtn.dataset.targetScope || 'all';
+				var scopeRow    = getInlineRow( scopeRevId );
 				if ( scopeRevId ) {
 					scopeBtn.disabled = true;
-					loadInlineDiff( scopeRevId, targetScope );
+					loadInlineDiff( scopeRevId, targetScope, ( scopeRow && scopeRow.dataset.layout ) || cfg.defaultLayout || 'unified' );
 				}
 				return;
 			}
@@ -407,7 +664,7 @@
 				var retryRevId = retryBtn.dataset.revisionId;
 				var retryRow   = getInlineRow( retryRevId );
 				if ( retryRevId && retryRow ) {
-					loadInlineDiff( retryRevId, retryRow.dataset.scope || 'context' );
+					loadInlineDiff( retryRevId, retryRow.dataset.scope || 'context', retryRow.dataset.layout || cfg.defaultLayout || 'unified' );
 				}
 			}
 		} );
@@ -455,7 +712,8 @@
 					}
 
 					var revId = queue[ cursor++ ];
-					return loadInlineDiff( revId, 'context' ).then( function () {
+					var qRow  = getInlineRow( revId );
+					return loadInlineDiff( revId, ( qRow && qRow.dataset.scope ) || 'context', ( qRow && qRow.dataset.layout ) || cfg.defaultLayout || 'unified' ).then( function () {
 						if ( myRun !== bulkRunId ) {
 							return;
 						}
@@ -504,15 +762,16 @@
 		syncBulkButtons();
 	}
 
-	if ( document.readyState === 'loading' ) {
-		document.addEventListener( 'DOMContentLoaded', function () {
-			initDeleteConfirmGuard();
-			initManualScanner();
-			initInlineDiffs();
-		} );
-	} else {
+	function initAll() {
 		initDeleteConfirmGuard();
 		initManualScanner();
 		initInlineDiffs();
+		highlightSyntax( document );
+	}
+
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', initAll );
+	} else {
+		initAll();
 	}
 }() );

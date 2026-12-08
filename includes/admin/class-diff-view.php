@@ -12,6 +12,7 @@ namespace DiffTrace\Admin;
 use DiffTrace\Diff_Service;
 use DiffTrace\Repository;
 use DiffTrace\Restorer;
+use DiffTrace\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -63,11 +64,14 @@ final class Diff_View {
 	 * @param string                $compare_param  '', 'none', 'current', or positive integer string.
 	 * @param array<string, string> $return_filters Sanitized history filter parameters to preserve.
 	 * @param string                $diff_scope     'context' (changes ±3 lines, default) or 'all' (full file).
+	 * @param string                $diff_layout    Optional layout override ('unified' or 'split'); empty uses saved default.
 	 */
-	public function render( int $revision_id, string $compare_param = '', array $return_filters = array(), string $diff_scope = 'context' ): void {
-		$back_url = Admin_Page::get_history_url( $return_filters );
-		$target   = $this->repository->get_revision( $revision_id );
-		$show_all = 'all' === $diff_scope;
+	public function render( int $revision_id, string $compare_param = '', array $return_filters = array(), string $diff_scope = 'context', string $diff_layout = '' ): void {
+		$back_url        = Admin_Page::get_history_url( $return_filters );
+		$target          = $this->repository->get_revision( $revision_id );
+		$show_all        = 'all' === $diff_scope;
+		$resolved_layout = $this->diff_service->resolve_layout( '' !== $diff_layout ? $diff_layout : null );
+		$is_split        = Settings::DIFF_LAYOUT_SPLIT === $resolved_layout;
 
 		if ( null === $target ) {
 			?>
@@ -87,28 +91,29 @@ final class Diff_View {
 		if ( 'current' === $compare_param ) {
 			$compare_current = true;
 			$selected_left   = 'current';
-			$result          = $this->diff_service->compare_revision_with_current( $revision_id, $show_all );
+			$result          = $this->diff_service->compare_revision_with_current( $revision_id, $show_all, $resolved_layout );
 		} elseif ( 'none' === $compare_param ) {
 			$selected_left = 'none';
-			$result        = $this->diff_service->compare_revisions( 0, $revision_id, $show_all );
+			$result        = $this->diff_service->compare_revisions( 0, $revision_id, $show_all, $resolved_layout );
 		} elseif ( ctype_digit( $compare_param ) && (int) $compare_param > 0 ) {
 			$compare_id    = (int) $compare_param;
 			$selected_left = (string) $compare_id;
-			$result        = $this->diff_service->compare_revisions( $compare_id, $revision_id, $show_all );
+			$result        = $this->diff_service->compare_revisions( $compare_id, $revision_id, $show_all, $resolved_layout );
 		} else {
 			// Default auto mode when compare_id is omitted: compare against immediate previous revision.
 			$prev = $this->repository->get_previous_revision( $theme_slug, $relative_path, $revision_id );
 			if ( is_array( $prev ) ) {
 				$compare_id    = (int) $prev['id'];
 				$selected_left = (string) $compare_id;
-				$result        = $this->diff_service->compare_revisions( $compare_id, $revision_id, $show_all );
+				$result        = $this->diff_service->compare_revisions( $compare_id, $revision_id, $show_all, $resolved_layout );
 			} else {
 				$selected_left = 'none';
-				$result        = $this->diff_service->compare_revisions( 0, $revision_id, $show_all );
+				$result        = $this->diff_service->compare_revisions( 0, $revision_id, $show_all, $resolved_layout );
 			}
 		}
 
 		$preview = $this->restorer->preview_restore( $revision_id );
+		$cm_mode = (string) ( $result['cm_mode'] ?? '' );
 		?>
 		<div class="difftrace-subpage-header">
 			<p>
@@ -135,6 +140,9 @@ final class Diff_View {
 			<input type="hidden" name="view" value="diff" />
 			<?php if ( $show_all ) : ?>
 				<input type="hidden" name="diff_scope" value="all" />
+			<?php endif; ?>
+			<?php if ( '' !== $diff_layout ) : ?>
+				<input type="hidden" name="diff_layout" value="<?php echo esc_attr( $diff_layout ); ?>" />
 			<?php endif; ?>
 			<?php foreach ( $return_filters as $filter_key => $filter_val ) : ?>
 				<input type="hidden" name="<?php echo esc_attr( $filter_key ); ?>" value="<?php echo esc_attr( $filter_val ); ?>" />
@@ -166,7 +174,7 @@ final class Diff_View {
 
 			<?php submit_button( __( 'Compare', 'difftrace' ), 'secondary', '', false ); ?>
 
-			<a class="button <?php echo $compare_current ? 'button-primary' : ''; ?>" href="<?php echo esc_url( Admin_Page::get_diff_url( $revision_id, 'current', $return_filters, $show_all ? 'all' : '' ) ); ?>">
+			<a class="button <?php echo $compare_current ? 'button-primary' : ''; ?>" href="<?php echo esc_url( Admin_Page::get_diff_url( $revision_id, 'current', $return_filters, $show_all ? 'all' : '', $diff_layout ) ); ?>">
 				<?php esc_html_e( 'Compare with Current Server File', 'difftrace' ); ?>
 			</a>
 		</form>
@@ -188,8 +196,10 @@ final class Diff_View {
 			<?php endif; ?>
 			<?php if ( '' !== (string) $result['diff_html'] ) : ?>
 				<?php
-				$context_url = Admin_Page::get_diff_url( $revision_id, $selected_left, $return_filters, '' );
-				$all_url     = Admin_Page::get_diff_url( $revision_id, $selected_left, $return_filters, 'all' );
+				$context_url = Admin_Page::get_diff_url( $revision_id, $selected_left, $return_filters, '', $diff_layout );
+				$all_url     = Admin_Page::get_diff_url( $revision_id, $selected_left, $return_filters, 'all', $diff_layout );
+				$unified_url = Admin_Page::get_diff_url( $revision_id, $selected_left, $return_filters, $show_all ? 'all' : '', Settings::DIFF_LAYOUT_UNIFIED );
+				$split_url   = Admin_Page::get_diff_url( $revision_id, $selected_left, $return_filters, $show_all ? 'all' : '', Settings::DIFF_LAYOUT_SPLIT );
 				?>
 				<div class="difftrace-diff-toolbar">
 					<p class="difftrace-diff-mode-note">
@@ -201,31 +211,51 @@ final class Diff_View {
 						);
 						?>
 					</p>
-					<div class="difftrace-diff-mode-switch" role="group" aria-label="<?php esc_attr_e( 'Diff display mode', 'difftrace' ); ?>">
-						<a
-							class="button <?php echo ! $show_all ? 'button-primary' : 'button-secondary'; ?>"
-							href="<?php echo esc_url( $context_url ); ?>"
-							<?php echo ! $show_all ? 'aria-current="true"' : ''; ?>
-						>
-							<?php esc_html_e( 'Changes only (±3 lines)', 'difftrace' ); ?>
-						</a>
-						<a
-							class="button <?php echo $show_all ? 'button-primary' : 'button-secondary'; ?>"
-							href="<?php echo esc_url( $all_url ); ?>"
-							<?php echo $show_all ? 'aria-current="true"' : ''; ?>
-						>
-							<?php esc_html_e( 'Show all lines', 'difftrace' ); ?>
-						</a>
+					<div class="difftrace-diff-toolbar-controls">
+						<div class="difftrace-diff-mode-switch" role="group" aria-label="<?php esc_attr_e( 'Diff layout', 'difftrace' ); ?>">
+							<a
+								class="button <?php echo ! $is_split ? 'button-primary' : 'button-secondary'; ?>"
+								href="<?php echo esc_url( $unified_url ); ?>"
+								<?php echo ! $is_split ? 'aria-current="true"' : ''; ?>
+							>
+								<?php esc_html_e( 'Unified view', 'difftrace' ); ?>
+							</a>
+							<a
+								class="button <?php echo $is_split ? 'button-primary' : 'button-secondary'; ?>"
+								href="<?php echo esc_url( $split_url ); ?>"
+								<?php echo $is_split ? 'aria-current="true"' : ''; ?>
+							>
+								<?php esc_html_e( 'Split view', 'difftrace' ); ?>
+							</a>
+						</div>
+						<div class="difftrace-diff-mode-switch" role="group" aria-label="<?php esc_attr_e( 'Diff display mode', 'difftrace' ); ?>">
+							<a
+								class="button <?php echo ! $show_all ? 'button-primary' : 'button-secondary'; ?>"
+								href="<?php echo esc_url( $context_url ); ?>"
+								<?php echo ! $show_all ? 'aria-current="true"' : ''; ?>
+							>
+								<?php esc_html_e( 'Changes only (±3 lines)', 'difftrace' ); ?>
+							</a>
+							<a
+								class="button <?php echo $show_all ? 'button-primary' : 'button-secondary'; ?>"
+								href="<?php echo esc_url( $all_url ); ?>"
+								<?php echo $show_all ? 'aria-current="true"' : ''; ?>
+							>
+								<?php esc_html_e( 'Show all lines', 'difftrace' ); ?>
+							</a>
+						</div>
 					</div>
 				</div>
-				<div class="difftrace-diff-container" role="region" aria-label="<?php esc_attr_e( 'File comparison table', 'difftrace' ); ?>" tabindex="0">
+				<div class="difftrace-diff-container" role="region" aria-label="<?php esc_attr_e( 'File comparison table', 'difftrace' ); ?>" tabindex="0" data-cm-mode="<?php echo esc_attr( $cm_mode ); ?>">
 					<?php echo wp_kses( (string) $result['diff_html'], self::get_allowed_diff_html() ); ?>
 				</div>
 			<?php endif; ?>
 		<?php elseif ( Diff_Service::MODE_SINGLE_VIEW === $result['mode'] ) : ?>
 			<div class="notice notice-info inline"><p><?php echo esc_html( (string) $result['message'] ); ?></p></div>
 			<?php if ( Repository::STATUS_STORED === $target['storage_status'] ) : ?>
-				<pre class="difftrace-code-viewer" role="region" aria-label="<?php esc_attr_e( 'Stored file content', 'difftrace' ); ?>" tabindex="0"><code><?php echo esc_html( (string) ( $result['content_text'] ?? '' ) ); ?></code></pre>
+				<div class="difftrace-code-viewer" role="region" aria-label="<?php esc_attr_e( 'Stored file content', 'difftrace' ); ?>" tabindex="0" data-cm-mode="<?php echo esc_attr( $cm_mode ); ?>">
+					<?php echo wp_kses( $this->diff_service->render_numbered_code_html( (string) ( $result['content_text'] ?? '' ) ), self::get_allowed_diff_html() ); ?>
+				</div>
 			<?php endif; ?>
 		<?php else : ?>
 			<div class="notice notice-info inline"><p><?php echo esc_html( (string) $result['message'] ); ?></p></div>
@@ -257,8 +287,9 @@ final class Diff_View {
 				'scope'   => true,
 			),
 			'td'       => array(
-				'class'   => true,
-				'colspan' => true,
+				'class'       => true,
+				'colspan'     => true,
+				'aria-hidden' => true,
 			),
 			'del'      => array( 'class' => true ),
 			'ins'      => array( 'class' => true ),
