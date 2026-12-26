@@ -12,12 +12,54 @@
 	color: #50575e;
 }
 
+.difftrace-filter-form {
+	margin-bottom: 8px;
+}
+
 .difftrace-filters {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
 	margin-bottom: 8px;
+}
+
+.difftrace-quick-ranges {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 8px;
+}
+
+.difftrace-quick-ranges-label {
+	color: #50575e;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.difftrace-bulk-actions {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.difftrace-change-stats {
+	margin-top: 4px;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.difftrace-stat-added {
+	color: #005c12;
+}
+
+.difftrace-stat-removed {
+	color: #9e1c1d;
 }
 
 .difftrace-filter-label {
@@ -92,6 +134,16 @@
 	padding: 12px 16px;
 	background-color: #f9f9f9;
 	border-bottom: 1px solid #c3c4c7;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.difftrace-inline-diff-body,
+.difftrace-inline-diff-panel {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
 }
 
 .difftrace-inline-diff-header {
@@ -333,6 +385,9 @@
 .difftrace-diff-container {
 	background: #ffffff;
 	border: 1px solid #c3c4c7;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
 	margin-bottom: 16px;
 }
@@ -395,6 +450,7 @@
 	padding: 8px 10px;
 	text-align: left;
 	box-sizing: border-box;
+	overflow-wrap: break-word;
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -422,6 +478,7 @@
 	vertical-align: top;
 	white-space: pre-wrap;
 	word-break: break-word;
+	overflow-wrap: anywhere;
 	tab-size: 4;
 	-moz-tab-size: 4;
 	line-height: 1.5;
@@ -437,6 +494,7 @@
 	text-align: right;
 	white-space: nowrap;
 	word-break: normal;
+	overflow-wrap: normal;
 	color: #50575e;
 	background-color: #f6f7f7;
 	border-right: 1px solid #dcdcde;
@@ -516,6 +574,9 @@
 .difftrace-code-viewer {
 	background: #ffffff;
 	border: 1px solid #c3c4c7;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
 	padding: 0;
 	overflow: auto;
 	max-height: 540px;
@@ -696,6 +757,19 @@
 	margin: 6px 0;
 }
 
+.difftrace-cleanup-block {
+	margin-bottom: 16px;
+}
+
+.difftrace-cleanup-block h3,
+.difftrace-purge-box h3 {
+	margin-top: 0;
+}
+
+.difftrace-purge-box {
+	margin-bottom: 0;
+}
+
 .difftrace-scope-box {
 	border-top: 1px solid #dcdcde;
 	padding-top: 12px;
@@ -733,27 +807,106 @@
 	transition: width 0.2s ease;
 }
 
+/* Keep desktop history list table fixed-width so nested inline diffs never push columns off-screen (including WP 7.3+ auto-layout list tables) */
+@media screen and (min-width: 783px) {
+	.difftrace-wrap .wp-list-table.difftrace-history-table {
+		table-layout: fixed !important;
+		width: 100% !important;
+		min-width: 0 !important;
+		max-width: 100% !important;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.check-column,
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > td.check-column,
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tfoot > tr > th.check-column,
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tfoot > tr > td.check-column,
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > th.check-column,
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > td.check-column {
+		width: 2.2em;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.column-created_at {
+		width: 14%;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.column-theme_slug {
+		width: 15%;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.column-relative_path {
+		width: auto;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.column-event_type {
+		width: 11%;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.column-source {
+		width: 11%;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th.column-actions {
+		width: 22%;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > th:not(.check-column),
+	.difftrace-wrap .wp-list-table.difftrace-history-table > thead > tr > td:not(.check-column),
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tfoot > tr > th:not(.check-column),
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tfoot > tr > td:not(.check-column),
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > th:not(.check-column),
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > td:not(.check-column) {
+		min-width: 0 !important;
+		overflow-wrap: break-word;
+	}
+}
+
 /* Prevent WordPress mobile list-table rules from collapsing nested inline diff/code tables */
 @media screen and (max-width: 782px) {
 	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row {
-		display: block !important;
+		display: flex !important;
+		flex-wrap: wrap !important;
+		align-items: flex-start !important;
 		width: 100% !important;
 		box-sizing: border-box !important;
 	}
 
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > th.check-column,
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > td.check-column {
+		display: flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		flex: 0 0 36px !important;
+		width: 36px !important;
+		max-width: 36px !important;
+		padding: 10px 4px 10px 10px !important;
+		box-sizing: border-box !important;
+	}
+
 	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > td.column-primary,
-	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > th.column-primary,
-	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row.is-expanded > td:not(.hidden),
-	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row.is-expanded > th:not(.hidden) {
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row > th.column-primary {
 		display: block !important;
+		flex: 1 1 calc(100% - 36px) !important;
+		width: calc(100% - 36px) !important;
+		max-width: calc(100% - 36px) !important;
+		box-sizing: border-box !important;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row.is-expanded > td:not(.column-primary):not(.check-column):not(.hidden),
+	.difftrace-wrap .wp-list-table.difftrace-history-table > tbody > tr.difftrace-history-row.is-expanded > th:not(.column-primary):not(.check-column):not(.hidden) {
+		display: block !important;
+		flex: 0 0 100% !important;
 		width: 100% !important;
 		max-width: 100% !important;
 		box-sizing: border-box !important;
 	}
 
-	.difftrace-wrap .wp-list-table.difftrace-history-table.striped > tbody > tr.difftrace-history-row.difftrace-row-expanded > td,
-	.difftrace-wrap .wp-list-table.difftrace-history-table.striped > tbody > tr.difftrace-history-row.difftrace-row-expanded > th {
+	.difftrace-wrap .wp-list-table.difftrace-history-table.striped > tbody > tr.difftrace-history-row.difftrace-row-expanded {
 		box-shadow: inset 4px 0 0 0 #2271b1;
+	}
+
+	.difftrace-wrap .wp-list-table.difftrace-history-table.striped > tbody > tr.difftrace-history-row.difftrace-row-expanded > td:first-child,
+	.difftrace-wrap .wp-list-table.difftrace-history-table.striped > tbody > tr.difftrace-history-row.difftrace-row-expanded > th:first-child {
+		box-shadow: none;
 	}
 
 	.difftrace-wrap .wp-list-table.difftrace-history-table tr.difftrace-inline-diff-row:not([hidden]) {

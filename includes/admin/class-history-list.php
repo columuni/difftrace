@@ -77,6 +77,13 @@ final class History_List extends \WP_List_Table {
 	private array $current_file_states = array();
 
 	/**
+	 * Map of revision IDs on the current page that are protected latest baselines (cannot be manually deleted).
+	 *
+	 * @var array<int, true>
+	 */
+	private array $protected_latest_ids = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Repository          $repository   Repository service.
@@ -124,6 +131,7 @@ final class History_List extends \WP_List_Table {
 	 */
 	public function get_columns(): array {
 		return array(
+			'cb'            => '<input type="checkbox" />',
 			'created_at'    => __( 'Date & Time', 'difftrace' ),
 			'theme_slug'    => __( 'Theme', 'difftrace' ),
 			'relative_path' => __( 'File', 'difftrace' ),
@@ -131,6 +139,66 @@ final class History_List extends \WP_List_Table {
 			'source'        => __( 'Source', 'difftrace' ),
 			'actions'       => __( 'Actions', 'difftrace' ),
 		);
+	}
+
+	/**
+	 * Defines sortable columns for the revision history table.
+	 *
+	 * @return array<string, array{0: string, 1: bool}>
+	 */
+	protected function get_sortable_columns(): array {
+		return array(
+			'created_at'    => array( 'created_at', true ),
+			'relative_path' => array( 'content_size', true ),
+			'event_type'    => array( 'lines_changed', true ),
+		);
+	}
+
+	/**
+	 * Renders the row selection checkbox (disabled for each file's protected latest baseline revision).
+	 *
+	 * @param array<string, mixed> $item Revision row.
+	 * @return string
+	 */
+	protected function column_cb( $item ): string {
+		$revision_id   = (int) ( $item['id'] ?? 0 );
+		$relative_path = (string) ( $item['relative_path'] ?? '' );
+
+		if ( isset( $this->protected_latest_ids[ $revision_id ] ) ) {
+			$protected_label = sprintf(
+				/* translators: 1: Revision ID, 2: File relative path. */
+				__( 'Revision #%1$d (%2$s) is the latest baseline for this file and cannot be deleted', 'difftrace' ),
+				$revision_id,
+				$relative_path
+			);
+			return sprintf(
+				'<input type="checkbox" disabled="disabled" aria-label="%1$s" title="%2$s" />',
+				esc_attr( $protected_label ),
+				esc_attr__( 'Protected latest revision (baseline)', 'difftrace' )
+			);
+		}
+
+		$select_label = sprintf(
+			/* translators: 1: Revision ID, 2: File relative path. */
+			__( 'Select revision #%1$d (%2$s)', 'difftrace' ),
+			$revision_id,
+			$relative_path
+		);
+
+		return sprintf(
+			'<label class="screen-reader-text" for="difftrace-cb-%1$d">%2$s</label><input id="difftrace-cb-%1$d" type="checkbox" name="revision_ids[]" value="%1$d" />',
+			$revision_id,
+			esc_html( $select_label )
+		);
+	}
+
+	/**
+	 * Returns sanitized history filters for preserving state after POST actions.
+	 *
+	 * @return array<string, string>
+	 */
+	public function get_return_filters(): array {
+		return $this->return_filters;
 	}
 
 	/**
@@ -193,9 +261,10 @@ final class History_List extends \WP_List_Table {
 	 * Prepares filtered revision rows and pagination data.
 	 */
 	public function prepare_items(): void {
-		$this->row_index           = 0;
-		$this->current_file_states = array();
-		$this->filters             = $this->parse_filters_from_request();
+		$this->row_index            = 0;
+		$this->current_file_states  = array();
+		$this->protected_latest_ids = array();
+		$this->filters              = $this->parse_filters_from_request();
 
 		$per_page = $this->per_page;
 		$page     = max( 1, $this->get_pagenum() );
@@ -216,6 +285,8 @@ final class History_List extends \WP_List_Table {
 			'include_baseline' => $this->filters['include_baseline'],
 			'date_from_utc'    => $this->filters['date_from_utc'],
 			'date_to_utc'      => $this->filters['date_to_utc'],
+			'orderby'          => $this->filters['orderby'],
+			'order'            => $this->filters['order'],
 			'page'             => $page,
 			'per_page'         => $per_page,
 		);
@@ -234,6 +305,13 @@ final class History_List extends \WP_List_Table {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET filter propagation.
 		$this->return_filters = Admin_Page::extract_history_filters( $_GET );
+		if ( 'created_at' !== $this->filters['orderby'] || 'desc' !== $this->filters['order'] ) {
+			$this->return_filters['orderby'] = $this->filters['orderby'];
+			$this->return_filters['order']   = $this->filters['order'];
+		} else {
+			unset( $this->return_filters['orderby'], $this->return_filters['order'] );
+		}
+
 		if ( $page <= 1 ) {
 			unset( $this->return_filters['paged'] );
 		} else {
@@ -242,10 +320,20 @@ final class History_List extends \WP_List_Table {
 
 		$this->items = $result['items'];
 
+		$page_ids = array();
+		foreach ( $this->items as $row ) {
+			if ( isset( $row['id'] ) ) {
+				$page_ids[] = (int) $row['id'];
+			}
+		}
+		if ( ! empty( $page_ids ) ) {
+			$this->protected_latest_ids = $this->repository->get_protected_latest_ids_for_revisions( $page_ids );
+		}
+
 		$this->_column_headers = array(
 			$this->get_columns(),
 			array(),
-			array(),
+			$this->get_sortable_columns(),
 			'created_at',
 		);
 
@@ -271,84 +359,143 @@ final class History_List extends \WP_List_Table {
 	}
 
 	/**
-	 * Renders filter controls above the table.
+	 * Renders the standalone GET filter, quick date range, and sort controls above the history table.
+	 */
+	public function render_filter_form(): void {
+		$themes      = $this->get_filterable_themes();
+		$quick_dates = $this->get_quick_date_ranges();
+		$sort_value  = $this->filters['orderby'] . ':' . $this->filters['order'];
+		$sort_labels = array(
+			'created_at:desc'    => __( 'Sort: Newest first', 'difftrace' ),
+			'created_at:asc'     => __( 'Sort: Oldest first', 'difftrace' ),
+			'lines_changed:desc' => __( 'Sort: Largest changes first', 'difftrace' ),
+			'lines_changed:asc'  => __( 'Sort: Smallest changes first', 'difftrace' ),
+			'content_size:desc'  => __( 'Sort: Largest file size first', 'difftrace' ),
+			'content_size:asc'   => __( 'Sort: Smallest file size first', 'difftrace' ),
+		);
+		?>
+		<form method="get" action="<?php echo esc_url( admin_url( 'tools.php' ) ); ?>" class="difftrace-filter-form">
+			<input type="hidden" name="page" value="<?php echo esc_attr( Admin_Page::PAGE_SLUG ); ?>" />
+			<div class="difftrace-filters">
+				<label for="difftrace-filter-theme" class="screen-reader-text"><?php esc_html_e( 'Filter by theme', 'difftrace' ); ?></label>
+				<select name="theme_slug" id="difftrace-filter-theme">
+					<option value=""><?php esc_html_e( 'All themes', 'difftrace' ); ?></option>
+					<?php foreach ( $themes as $slug => $label ) : ?>
+						<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $this->filters['theme_slug'], $slug ); ?>>
+							<?php echo esc_html( $label ); ?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+
+				<label for="difftrace-filter-event" class="screen-reader-text"><?php esc_html_e( 'Filter by change type', 'difftrace' ); ?></label>
+				<select name="event_type" id="difftrace-filter-event">
+					<option value=""><?php esc_html_e( 'All change types', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::EVENT_BASELINE ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_BASELINE ); ?>><?php esc_html_e( 'Baseline', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::EVENT_ADDED ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_ADDED ); ?>><?php esc_html_e( 'Added', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::EVENT_MODIFIED ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_MODIFIED ); ?>><?php esc_html_e( 'Modified', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::EVENT_DELETED ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_DELETED ); ?>><?php esc_html_e( 'Deleted', 'difftrace' ); ?></option>
+				</select>
+
+				<label for="difftrace-filter-source" class="screen-reader-text"><?php esc_html_e( 'Filter by source', 'difftrace' ); ?></label>
+				<select name="source" id="difftrace-filter-source">
+					<option value=""><?php esc_html_e( 'All sources', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::SOURCE_EDITOR ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_EDITOR ); ?>><?php esc_html_e( 'Theme Editor', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::SOURCE_SCAN ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_SCAN ); ?>><?php esc_html_e( 'Scan', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::SOURCE_THEME_UPDATE ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_THEME_UPDATE ); ?>><?php esc_html_e( 'Theme Update', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::SOURCE_RESTORE ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_RESTORE ); ?>><?php esc_html_e( 'Restore', 'difftrace' ); ?></option>
+					<option value="<?php echo esc_attr( Repository::SOURCE_PRE_RESTORE ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_PRE_RESTORE ); ?>><?php esc_html_e( 'Pre-restore backup', 'difftrace' ); ?></option>
+				</select>
+
+				<label for="difftrace-filter-from" class="difftrace-filter-label"><?php esc_html_e( 'From', 'difftrace' ); ?></label>
+				<input type="date" id="difftrace-filter-from" name="date_from" value="<?php echo esc_attr( $this->filters['date_from'] ); ?>" />
+
+				<label for="difftrace-filter-to" class="difftrace-filter-label"><?php esc_html_e( 'To', 'difftrace' ); ?></label>
+				<input type="date" id="difftrace-filter-to" name="date_to" value="<?php echo esc_attr( $this->filters['date_to'] ); ?>" />
+
+				<label for="difftrace-filter-search" class="screen-reader-text"><?php esc_html_e( 'Search file path', 'difftrace' ); ?></label>
+				<input type="search" id="difftrace-filter-search" name="s" value="<?php echo esc_attr( $this->filters['search'] ); ?>" placeholder="<?php esc_attr_e( 'File path...', 'difftrace' ); ?>" />
+
+				<label for="difftrace-filter-sort" class="screen-reader-text"><?php esc_html_e( 'Sort order', 'difftrace' ); ?></label>
+				<select name="sort_by" id="difftrace-filter-sort">
+					<?php foreach ( $sort_labels as $s_key => $s_label ) : ?>
+						<option value="<?php echo esc_attr( $s_key ); ?>" <?php selected( $sort_value, $s_key ); ?>>
+							<?php echo esc_html( $s_label ); ?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+
+				<label class="difftrace-checkbox-inline">
+					<input type="checkbox" name="show_baseline" value="1" <?php checked( $this->filters['include_baseline'] ); ?> />
+					<?php esc_html_e( 'Show baseline entries', 'difftrace' ); ?>
+				</label>
+
+				<?php submit_button( __( 'Filter', 'difftrace' ), 'secondary', 'difftrace_filter_submit', false ); ?>
+
+				<a href="<?php echo esc_url( Admin_Page::get_page_url() ); ?>" class="button-link difftrace-reset-link">
+					<?php esc_html_e( 'Reset', 'difftrace' ); ?>
+				</a>
+			</div>
+
+			<div class="difftrace-quick-ranges" role="group" aria-label="<?php esc_attr_e( 'Quick date ranges', 'difftrace' ); ?>">
+				<span class="difftrace-quick-ranges-label"><?php esc_html_e( 'Quick range:', 'difftrace' ); ?></span>
+				<?php foreach ( $quick_dates as $range ) : ?>
+					<?php
+					$is_active  = $this->filters['date_from'] === $range['from'] && $this->filters['date_to'] === $range['to'];
+					$range_args = $this->return_filters;
+					unset( $range_args['paged'] );
+					$range_args['date_from'] = $range['from'];
+					$range_args['date_to']   = $range['to'];
+					$range_url               = Admin_Page::get_history_url( $range_args );
+					?>
+					<a
+						href="<?php echo esc_url( $range_url ); ?>"
+						class="button button-small difftrace-quick-range<?php echo $is_active ? ' button-primary' : ''; ?>"
+						<?php echo $is_active ? 'aria-current="true"' : ''; ?>
+					>
+						<?php echo esc_html( $range['label'] ); ?>
+					</a>
+				<?php endforeach; ?>
+			</div>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Renders bulk delete and inline diff expansion controls inside the table POST form.
 	 *
 	 * @param string $which 'top' or 'bottom'.
 	 */
 	protected function extra_tablenav( $which ): void {
-		if ( 'top' !== $which ) {
+		if ( 'top' !== $which || empty( $this->items ) ) {
 			return;
 		}
-
-		$themes = $this->get_filterable_themes();
 		?>
-		<div class="alignleft actions difftrace-filters">
-			<label for="difftrace-filter-theme" class="screen-reader-text"><?php esc_html_e( 'Filter by theme', 'difftrace' ); ?></label>
-			<select name="theme_slug" id="difftrace-filter-theme">
-				<option value=""><?php esc_html_e( 'All themes', 'difftrace' ); ?></option>
-				<?php foreach ( $themes as $slug => $label ) : ?>
-					<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $this->filters['theme_slug'], $slug ); ?>>
-						<?php echo esc_html( $label ); ?>
-					</option>
-				<?php endforeach; ?>
+		<div class="alignleft actions difftrace-bulk-actions">
+			<label for="difftrace-bulk-action-select" class="screen-reader-text"><?php esc_html_e( 'Select bulk action', 'difftrace' ); ?></label>
+			<select name="difftrace_bulk_action" id="difftrace-bulk-action-select">
+				<option value=""><?php esc_html_e( 'Bulk actions', 'difftrace' ); ?></option>
+				<option value="delete"><?php esc_html_e( 'Delete from history', 'difftrace' ); ?></option>
 			</select>
-
-			<label for="difftrace-filter-event" class="screen-reader-text"><?php esc_html_e( 'Filter by change type', 'difftrace' ); ?></label>
-			<select name="event_type" id="difftrace-filter-event">
-				<option value=""><?php esc_html_e( 'All change types', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::EVENT_BASELINE ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_BASELINE ); ?>><?php esc_html_e( 'Baseline', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::EVENT_ADDED ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_ADDED ); ?>><?php esc_html_e( 'Added', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::EVENT_MODIFIED ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_MODIFIED ); ?>><?php esc_html_e( 'Modified', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::EVENT_DELETED ); ?>" <?php selected( $this->filters['event_type'], Repository::EVENT_DELETED ); ?>><?php esc_html_e( 'Deleted', 'difftrace' ); ?></option>
-			</select>
-
-			<label for="difftrace-filter-source" class="screen-reader-text"><?php esc_html_e( 'Filter by source', 'difftrace' ); ?></label>
-			<select name="source" id="difftrace-filter-source">
-				<option value=""><?php esc_html_e( 'All sources', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::SOURCE_EDITOR ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_EDITOR ); ?>><?php esc_html_e( 'Theme Editor', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::SOURCE_SCAN ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_SCAN ); ?>><?php esc_html_e( 'Scan', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::SOURCE_RESTORE ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_RESTORE ); ?>><?php esc_html_e( 'Restore', 'difftrace' ); ?></option>
-				<option value="<?php echo esc_attr( Repository::SOURCE_PRE_RESTORE ); ?>" <?php selected( $this->filters['source'], Repository::SOURCE_PRE_RESTORE ); ?>><?php esc_html_e( 'Pre-restore backup', 'difftrace' ); ?></option>
-			</select>
-
-			<label for="difftrace-filter-from" class="difftrace-filter-label"><?php esc_html_e( 'From', 'difftrace' ); ?></label>
-			<input type="date" id="difftrace-filter-from" name="date_from" value="<?php echo esc_attr( $this->filters['date_from'] ); ?>" />
-
-			<label for="difftrace-filter-to" class="difftrace-filter-label"><?php esc_html_e( 'To', 'difftrace' ); ?></label>
-			<input type="date" id="difftrace-filter-to" name="date_to" value="<?php echo esc_attr( $this->filters['date_to'] ); ?>" />
-
-			<label for="difftrace-filter-search" class="screen-reader-text"><?php esc_html_e( 'Search file path', 'difftrace' ); ?></label>
-			<input type="search" id="difftrace-filter-search" name="s" value="<?php echo esc_attr( $this->filters['search'] ); ?>" placeholder="<?php esc_attr_e( 'File path...', 'difftrace' ); ?>" />
-
-			<label class="difftrace-checkbox-inline">
-				<input type="checkbox" name="show_baseline" value="1" <?php checked( $this->filters['include_baseline'] ); ?> />
-				<?php esc_html_e( 'Show baseline entries', 'difftrace' ); ?>
-			</label>
-
-			<?php submit_button( __( 'Filter', 'difftrace' ), 'secondary', 'difftrace_filter_submit', false ); ?>
-
-			<a href="<?php echo esc_url( Admin_Page::get_page_url() ); ?>" class="button-link difftrace-reset-link">
-				<?php esc_html_e( 'Reset', 'difftrace' ); ?>
-			</a>
+			<button type="submit" name="difftrace_bulk_apply" value="1" class="button action difftrace-bulk-apply-btn">
+				<?php esc_html_e( 'Apply', 'difftrace' ); ?>
+			</button>
 		</div>
-		<?php if ( ! empty( $this->items ) ) : ?>
-			<div
-				class="difftrace-bulk-diff-controls"
-				id="difftrace-bulk-diff-controls"
-				data-return-filters="<?php echo esc_attr( (string) wp_json_encode( $this->return_filters ) ); ?>"
-				role="group"
-				aria-label="<?php esc_attr_e( 'Inline diff controls', 'difftrace' ); ?>"
-				hidden="hidden"
-			>
-				<button type="button" class="button" id="difftrace-expand-all-btn">
-					<?php esc_html_e( 'Expand all diffs', 'difftrace' ); ?>
-				</button>
-				<button type="button" class="button" id="difftrace-collapse-all-btn" disabled="disabled">
-					<?php esc_html_e( 'Collapse all diffs', 'difftrace' ); ?>
-				</button>
-				<span class="description difftrace-bulk-diff-status" id="difftrace-bulk-diff-status" aria-live="polite"></span>
-			</div>
-		<?php endif; ?>
+		<div
+			class="difftrace-bulk-diff-controls"
+			id="difftrace-bulk-diff-controls"
+			data-return-filters="<?php echo esc_attr( (string) wp_json_encode( $this->return_filters ) ); ?>"
+			role="group"
+			aria-label="<?php esc_attr_e( 'Inline diff controls', 'difftrace' ); ?>"
+			hidden="hidden"
+		>
+			<button type="button" class="button" id="difftrace-expand-all-btn">
+				<?php esc_html_e( 'Expand all diffs', 'difftrace' ); ?>
+			</button>
+			<button type="button" class="button" id="difftrace-collapse-all-btn" disabled="disabled">
+				<?php esc_html_e( 'Collapse all diffs', 'difftrace' ); ?>
+			</button>
+			<span class="description difftrace-bulk-diff-status" id="difftrace-bulk-diff-status" aria-live="polite"></span>
+		</div>
 		<?php
 	}
 
@@ -445,7 +592,7 @@ final class History_List extends \WP_List_Table {
 	}
 
 	/**
-	 * Formats event_type badge.
+	 * Formats event_type badge along with line change counts (+added / -removed) when available.
 	 *
 	 * @param array<string, mixed> $item Revision row.
 	 * @return string
@@ -454,8 +601,28 @@ final class History_List extends \WP_List_Table {
 		$event = (string) $item['event_type'];
 		$label = $this->diff_service->get_event_label( $event );
 		$class = 'difftrace-badge difftrace-badge--' . sanitize_html_class( $event );
+		$html  = sprintf( '<span class="%s">%s</span>', esc_attr( $class ), esc_html( $label ) );
 
-		return sprintf( '<span class="%s">%s</span>', esc_attr( $class ), esc_html( $label ) );
+		$added   = isset( $item['lines_added'] ) && null !== $item['lines_added'] ? (int) $item['lines_added'] : null;
+		$removed = isset( $item['lines_removed'] ) && null !== $item['lines_removed'] ? (int) $item['lines_removed'] : null;
+		$changed = isset( $item['lines_changed'] ) && null !== $item['lines_changed'] ? (int) $item['lines_changed'] : null;
+
+		if ( null !== $added && null !== $removed && null !== $changed && Repository::EVENT_BASELINE !== $event ) {
+			$stats_aria = sprintf(
+				/* translators: 1: Added line count, 2: Removed line count. */
+				__( '%1$d lines added, %2$d lines removed', 'difftrace' ),
+				$added,
+				$removed
+			);
+			$html .= sprintf(
+				'<div class="difftrace-change-stats" aria-label="%1$s"><span class="difftrace-stat-added">+%2$d</span> <span class="difftrace-stat-removed">-%3$d</span></div>',
+				esc_attr( $stats_aria ),
+				$added,
+				$removed
+			);
+		}
+
+		return $html;
 	}
 
 	/**
@@ -611,6 +778,22 @@ final class History_List extends \WP_List_Table {
 			$links[] = '<span class="difftrace-meta-sub">' . esc_html__( 'Restore unavailable', 'difftrace' ) . '</span>';
 		}
 
+		if ( ! isset( $this->protected_latest_ids[ $revision_id ] ) ) {
+			$delete_aria = sprintf(
+				/* translators: 1: File relative path, 2: Revision ID. */
+				__( 'Delete revision #%2$d for %1$s from history', 'difftrace' ),
+				$relative_path,
+				$revision_id
+			);
+			$links[]     = sprintf(
+				'<button type="submit" name="difftrace_single_delete_id" value="%1$d" class="button button-small difftrace-button-danger-outline difftrace-delete-revision-btn" data-revision-id="%1$d" data-file-path="%2$s" aria-label="%3$s">%4$s</button>',
+				$revision_id,
+				esc_attr( $relative_path ),
+				esc_attr( $delete_aria ),
+				esc_html__( 'Delete', 'difftrace' )
+			);
+		}
+
 		return '<div class="difftrace-row-actions">' . implode( ' ', $links ) . '</div>';
 	}
 
@@ -698,6 +881,33 @@ final class History_List extends \WP_List_Table {
 		$date_from     = isset( $_GET['date_from'] ) ? $this->sanitize_date_input( wp_unslash( (string) $_GET['date_from'] ) ) : '';
 		$date_to       = isset( $_GET['date_to'] ) ? $this->sanitize_date_input( wp_unslash( (string) $_GET['date_to'] ) ) : '';
 		$show_baseline = ! empty( $_GET['show_baseline'] );
+
+		$allowed_orderby = array( 'created_at', 'lines_changed', 'content_size' );
+		$orderby         = 'created_at';
+		$order           = 'desc';
+
+		$use_sort_select = ! empty( $_GET['difftrace_filter_submit'] ) && isset( $_GET['sort_by'] ) && is_string( $_GET['sort_by'] );
+		if ( $use_sort_select ) {
+			$sort_parts = explode( ':', sanitize_text_field( wp_unslash( $_GET['sort_by'] ) ), 2 );
+			if ( 2 === count( $sort_parts ) && in_array( $sort_parts[0], $allowed_orderby, true ) ) {
+				$orderby = $sort_parts[0];
+				$order   = 'asc' === strtolower( $sort_parts[1] ) ? 'asc' : 'desc';
+			}
+		} elseif ( isset( $_GET['orderby'] ) && is_string( $_GET['orderby'] ) ) {
+			$raw_orderby = sanitize_key( wp_unslash( $_GET['orderby'] ) );
+			if ( in_array( $raw_orderby, $allowed_orderby, true ) ) {
+				$orderby = $raw_orderby;
+			}
+			if ( isset( $_GET['order'] ) && is_string( $_GET['order'] ) ) {
+				$order = 'asc' === strtolower( sanitize_key( wp_unslash( $_GET['order'] ) ) ) ? 'asc' : 'desc';
+			}
+		} elseif ( isset( $_GET['sort_by'] ) && is_string( $_GET['sort_by'] ) ) {
+			$sort_parts = explode( ':', sanitize_text_field( wp_unslash( $_GET['sort_by'] ) ), 2 );
+			if ( 2 === count( $sort_parts ) && in_array( $sort_parts[0], $allowed_orderby, true ) ) {
+				$orderby = $sort_parts[0];
+				$order   = 'asc' === strtolower( $sort_parts[1] ) ? 'asc' : 'desc';
+			}
+		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		return array(
@@ -710,6 +920,42 @@ final class History_List extends \WP_List_Table {
 			'date_from_utc'    => '' !== $date_from ? $this->local_date_boundary_to_utc( $date_from, false ) : '',
 			'date_to_utc'      => '' !== $date_to ? $this->local_date_boundary_to_utc( $date_to, true ) : '',
 			'include_baseline' => $show_baseline,
+			'orderby'          => $orderby,
+			'order'            => $order,
+		);
+	}
+
+	/**
+	 * Builds site-timezone quick date range presets (Today, Last 7 days, Last 30 days).
+	 *
+	 * @return list<array{label: string, from: string, to: string}>
+	 */
+	private function get_quick_date_ranges(): array {
+		try {
+			$tz    = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+			$today = new \DateTimeImmutable( 'now', $tz );
+		} catch ( \Exception ) {
+			$today = new \DateTimeImmutable( 'now', new \DateTimeZone( 'UTC' ) );
+		}
+
+		$to_ymd = $today->format( 'Y-m-d' );
+
+		return array(
+			array(
+				'label' => __( 'Today', 'difftrace' ),
+				'from'  => $to_ymd,
+				'to'    => $to_ymd,
+			),
+			array(
+				'label' => __( 'Last 7 days', 'difftrace' ),
+				'from'  => $today->modify( '-6 days' )->format( 'Y-m-d' ),
+				'to'    => $to_ymd,
+			),
+			array(
+				'label' => __( 'Last 30 days', 'difftrace' ),
+				'from'  => $today->modify( '-29 days' )->format( 'Y-m-d' ),
+				'to'    => $to_ymd,
+			),
 		);
 	}
 

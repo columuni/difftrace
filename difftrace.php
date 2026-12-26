@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DiffTrace
  * Description:       Track WordPress theme file changes, inspect diffs with WordPress core tools, and safely restore previous versions.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 7.1
  * Requires PHP:      8.3
  * License:           GPL-2.0-or-later
@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DIFFTRACE_VERSION', '0.1.0' );
-define( 'DIFFTRACE_DB_VERSION', '1.0.0' );
+define( 'DIFFTRACE_VERSION', '0.2.0' );
+define( 'DIFFTRACE_DB_VERSION', '1.1.0' );
 define( 'DIFFTRACE_FILE', __FILE__ );
 define( 'DIFFTRACE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DIFFTRACE_URL', plugin_dir_url( __FILE__ ) );

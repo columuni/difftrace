@@ -249,9 +249,9 @@
 		} );
 	}
 
-	function initDeleteConfirmGuard() {
-		var confirmBox = document.getElementById( 'difftrace-confirm-delete' );
-		var submitBtn  = document.getElementById( 'difftrace-execute-restore-btn' );
+	function bindCheckboxButtonGuard( checkboxId, buttonId ) {
+		var confirmBox = document.getElementById( checkboxId );
+		var submitBtn  = document.getElementById( buttonId );
 
 		if ( ! confirmBox || ! submitBtn ) {
 			return;
@@ -263,6 +263,61 @@
 
 		syncState();
 		confirmBox.addEventListener( 'change', syncState );
+	}
+
+	function initDeleteConfirmGuard() {
+		bindCheckboxButtonGuard( 'difftrace-confirm-delete', 'difftrace-execute-restore-btn' );
+		bindCheckboxButtonGuard( 'difftrace-confirm-purge-history', 'difftrace-purge-history-btn' );
+	}
+
+	function initHistoryDeleteGuards() {
+		var form = document.getElementById( 'difftrace-history-bulk-form' );
+		if ( ! form ) {
+			return;
+		}
+
+		var i18n = ( window.difftraceAdmin && window.difftraceAdmin.i18n ) ? window.difftraceAdmin.i18n : {};
+
+		form.addEventListener( 'click', function ( event ) {
+			var singleBtn = event.target.closest( '.difftrace-delete-revision-btn' );
+			if ( singleBtn ) {
+				var revId    = singleBtn.dataset.revisionId || singleBtn.value || '';
+				var filePath = singleBtn.dataset.filePath || '';
+				var tmpl     = i18n.confirmDeleteSingle || 'Delete revision #%1$d (%2$s) from DiffTrace history? Theme files on the server will not be modified.';
+				var message  = tmpl
+					.replace( '%1$d', String( revId ) )
+					.replace( '%2$s', String( filePath ) );
+
+				if ( ! window.confirm( message ) ) {
+					event.preventDefault();
+				}
+				return;
+			}
+
+			var bulkApplyBtn = event.target.closest( '.difftrace-bulk-apply-btn' );
+			if ( bulkApplyBtn ) {
+				var actionSelect = document.getElementById( 'difftrace-bulk-action-select' );
+				var actionVal    = actionSelect ? actionSelect.value : '';
+				if ( actionVal !== 'delete' ) {
+					event.preventDefault();
+					window.alert( i18n.bulkNoAction || 'Please select a bulk action first.' );
+					return;
+				}
+
+				var checkedBoxes = form.querySelectorAll( 'input[name="revision_ids[]"]:checked' );
+				if ( ! checkedBoxes.length ) {
+					event.preventDefault();
+					window.alert( i18n.bulkNoSelection || 'Please select at least one revision to delete.' );
+					return;
+				}
+
+				var bulkTmpl = i18n.confirmDeleteBulk || 'Delete %d selected revision(s) from DiffTrace history? Theme files on the server will not be modified.';
+				var bulkMsg  = bulkTmpl.replace( '%d', String( checkedBoxes.length ) );
+				if ( ! window.confirm( bulkMsg ) ) {
+					event.preventDefault();
+				}
+			}
+		} );
 	}
 
 	function initManualScanner() {
@@ -764,6 +819,7 @@
 
 	function initAll() {
 		initDeleteConfirmGuard();
+		initHistoryDeleteGuards();
 		initManualScanner();
 		initInlineDiffs();
 		highlightSyntax( document );

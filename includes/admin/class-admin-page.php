@@ -14,6 +14,7 @@ namespace DiffTrace\Admin;
 
 use DiffTrace\Diff_Service;
 use DiffTrace\Installer;
+use DiffTrace\Pruner;
 use DiffTrace\Repository;
 use DiffTrace\Restorer;
 use DiffTrace\Scanner;
@@ -69,6 +70,13 @@ final class Admin_Page {
 	private Restorer $restorer;
 
 	/**
+	 * Optional retention pruner service (lazily instantiated if omitted).
+	 *
+	 * @var Pruner|null
+	 */
+	private ?Pruner $pruner = null;
+
+	/**
 	 * Registered admin page hook suffix.
 	 *
 	 * @var string
@@ -83,19 +91,22 @@ final class Admin_Page {
 	 * @param Scanner      $scanner      Scanner service.
 	 * @param Diff_Service $diff_service Diff service.
 	 * @param Restorer     $restorer     Restorer service.
+	 * @param Pruner|null  $pruner       Optional retention pruner service.
 	 */
 	public function __construct(
 		Settings $settings,
 		Repository $repository,
 		Scanner $scanner,
 		Diff_Service $diff_service,
-		Restorer $restorer
+		Restorer $restorer,
+		?Pruner $pruner = null
 	) {
 		$this->settings     = $settings;
 		$this->repository   = $repository;
 		$this->scanner      = $scanner;
 		$this->diff_service = $diff_service;
 		$this->restorer     = $restorer;
+		$this->pruner       = $pruner;
 	}
 
 	/**
@@ -112,6 +123,9 @@ final class Admin_Page {
 		add_action( 'admin_post_difftrace_save_settings', array( $this, 'handle_save_settings' ) );
 		add_action( 'admin_post_difftrace_execute_restore', array( $this, 'handle_execute_restore' ) );
 		add_action( 'admin_post_difftrace_manual_scan_fallback', array( $this, 'handle_manual_scan_fallback' ) );
+		add_action( 'admin_post_difftrace_delete_revisions', array( $this, 'handle_delete_revisions' ) );
+		add_action( 'admin_post_difftrace_run_cleanup', array( $this, 'handle_run_cleanup' ) );
+		add_action( 'admin_post_difftrace_purge_history', array( $this, 'handle_purge_history' ) );
 
 		add_action( 'wp_ajax_difftrace_scan_start', array( $this, 'handle_ajax_scan_start' ) );
 		add_action( 'wp_ajax_difftrace_scan_batch', array( $this, 'handle_ajax_scan_batch' ) );
@@ -238,6 +252,12 @@ final class Admin_Page {
 					'inlineRetry'         => __( 'Retry', 'difftrace' ),
 					'inlineExpandLabel'   => __( 'Open Diff', 'difftrace' ),
 					'inlineCollapseLabel' => __( 'Collapse', 'difftrace' ),
+					/* translators: 1: Revision ID, 2: File relative path. */
+					'confirmDeleteSingle' => __( 'Delete revision #%1$d (%2$s) from DiffTrace history? Theme files on the server will not be modified.', 'difftrace' ),
+					/* translators: %d: Number of selected revisions. */
+					'confirmDeleteBulk'   => __( 'Delete %d selected revision(s) from DiffTrace history? Theme files on the server will not be modified.', 'difftrace' ),
+					'bulkNoSelection'     => __( 'Please select at least one revision to delete.', 'difftrace' ),
+					'bulkNoAction'        => __( 'Please select a bulk action first.', 'difftrace' ),
 				),
 			)
 		);
@@ -445,6 +465,149 @@ final class Admin_Page {
 			$type = (int) ( $result['error_count'] ?? 0 ) > 0 ? 'warning' : 'success';
 			$this->set_flash_notice( $type, (string) ( $result['message'] ?? __( 'Scan completed.', 'difftrace' ) ) );
 		}
+
+		wp_safe_redirect( self::get_page_url( 'settings' ) );
+		exit;
+	}
+
+	/**
+	 * Handles single or bulk deletion of history revisions from the database (never modifies theme files).
+	 */
+	public function handle_delete_revisions(): void {
+		$this->assert_post_request();
+
+		if ( ! current_user_can( Settings::get_required_capability() ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'difftrace' ) );
+		}
+
+		check_admin_referer( 'difftrace_delete_revisions', 'difftrace_nonce' );
+
+		$return_filters = self::extract_history_filters( $_POST );
+		$single_id      = isset( $_POST['difftrace_single_delete_id'] ) ? absint( $_POST['difftrace_single_delete_id'] ) : 0;
+		$target_ids     = array();
+
+		if ( $single_id > 0 ) {
+			$target_ids = array( $single_id );
+		} else {
+			$bulk_action = isset( $_POST['difftrace_bulk_action'] ) ? sanitize_key( wp_unslash( (string) $_POST['difftrace_bulk_action'] ) ) : '';
+			if ( 'delete' !== $bulk_action ) {
+				$this->set_flash_notice( 'warning', __( 'Please select a bulk action first.', 'difftrace' ) );
+				wp_safe_redirect( self::get_history_url( $return_filters ) );
+				exit;
+			}
+
+			$raw_ids = isset( $_POST['revision_ids'] ) && is_array( $_POST['revision_ids'] )
+				? array_map( 'absint', wp_unslash( $_POST['revision_ids'] ) )
+				: array();
+			$target_ids = array_values( array_filter( $raw_ids, static fn ( int $id ): bool => $id > 0 ) );
+		}
+
+		if ( empty( $target_ids ) ) {
+			$this->set_flash_notice( 'warning', __( 'Please select at least one revision to delete.', 'difftrace' ) );
+			wp_safe_redirect( self::get_history_url( $return_filters ) );
+			exit;
+		}
+
+		$result  = $this->repository->delete_revisions( $target_ids );
+		$deleted = (int) $result['deleted'];
+		$skipped = (int) $result['skipped_protected'];
+		$snaps   = (int) $result['snapshots_deleted'];
+
+		if ( $deleted > 0 ) {
+			if ( $skipped > 0 ) {
+				$msg = sprintf(
+					/* translators: 1: Deleted revisions count, 2: Removed unreferenced snapshots count, 3: Skipped protected latest revisions count. */
+					__( 'Deleted %1$d revision(s) and %2$d unreferenced snapshot(s) from history (%3$d latest baseline revision(s) were protected). Theme files on the server were not modified.', 'difftrace' ),
+					$deleted,
+					$snaps,
+					$skipped
+				);
+			} else {
+				$msg = sprintf(
+					/* translators: 1: Deleted revisions count, 2: Removed unreferenced snapshots count. */
+					__( 'Deleted %1$d revision(s) and %2$d unreferenced snapshot(s) from history. Theme files on the server were not modified.', 'difftrace' ),
+					$deleted,
+					$snaps
+				);
+			}
+			$this->set_flash_notice( 'success', $msg );
+		} elseif ( $skipped > 0 ) {
+			$this->set_flash_notice(
+				'warning',
+				__( 'The selected revision(s) are the latest baseline state for their files and cannot be deleted to prevent false change detection.', 'difftrace' )
+			);
+		} else {
+			$this->set_flash_notice( 'info', __( 'No matching revisions were deleted.', 'difftrace' ) );
+		}
+
+		wp_safe_redirect( self::get_history_url( $return_filters ) );
+		exit;
+	}
+
+	/**
+	 * Runs retention cleanup immediately from the Settings & Scan tab.
+	 */
+	public function handle_run_cleanup(): void {
+		$this->assert_post_request();
+
+		if ( ! current_user_can( Settings::get_required_capability() ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'difftrace' ) );
+		}
+
+		check_admin_referer( 'difftrace_run_cleanup', 'difftrace_nonce' );
+
+		$pruner = $this->pruner ?? new Pruner( $this->settings, $this->repository );
+		$result = $pruner->run();
+
+		$this->set_flash_notice(
+			'success',
+			sprintf(
+				/* translators: 1: Deleted revisions count, 2: Deleted snapshots count, 3: Deleted scan records count, 4: Retention period in days. */
+				__( 'Cleanup completed (retention: %4$d days). Removed %1$d expired revision(s), %2$d unreferenced snapshot(s), and %3$d old scan log(s). Theme files on the server were not modified.', 'difftrace' ),
+				(int) $result['revisions_deleted'],
+				(int) $result['snapshots_deleted'],
+				(int) $result['scans_deleted'],
+				(int) $result['retention_days']
+			)
+		);
+
+		wp_safe_redirect( self::get_page_url( 'settings' ) );
+		exit;
+	}
+
+	/**
+	 * Purges all past history revisions while keeping each file's latest baseline revision.
+	 */
+	public function handle_purge_history(): void {
+		$this->assert_post_request();
+
+		if ( ! current_user_can( Settings::get_required_capability() ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'difftrace' ) );
+		}
+
+		check_admin_referer( 'difftrace_purge_history', 'difftrace_nonce' );
+
+		if ( empty( $_POST['confirm_purge_history'] ) ) {
+			$this->set_flash_notice(
+				'error',
+				__( 'Please check the confirmation box before deleting all past history.', 'difftrace' )
+			);
+			wp_safe_redirect( self::get_page_url( 'settings' ) );
+			exit;
+		}
+
+		$result = $this->repository->purge_old_revisions_keep_latest();
+
+		$this->set_flash_notice(
+			'success',
+			sprintf(
+				/* translators: 1: Deleted revisions count, 2: Deleted snapshots count, 3: Deleted scan logs count. */
+				__( 'Past history cleared while keeping the latest baseline for each file. Removed %1$d revision(s), %2$d unreferenced snapshot(s), and %3$d scan log(s). Theme files on the server were not modified.', 'difftrace' ),
+				(int) $result['revisions_deleted'],
+				(int) $result['snapshots_deleted'],
+				(int) $result['scans_deleted']
+			)
+		);
 
 		wp_safe_redirect( self::get_page_url( 'settings' ) );
 		exit;
@@ -713,6 +876,20 @@ final class Admin_Page {
 			$out['show_baseline'] = '1';
 		}
 
+		if ( ! empty( $source['orderby'] ) && is_string( $source['orderby'] ) ) {
+			$orderby = sanitize_key( wp_unslash( $source['orderby'] ) );
+			if ( in_array( $orderby, array( 'created_at', 'lines_changed', 'content_size' ), true ) ) {
+				$out['orderby'] = $orderby;
+			}
+		}
+
+		if ( ! empty( $source['order'] ) && is_string( $source['order'] ) ) {
+			$order = strtolower( sanitize_key( wp_unslash( $source['order'] ) ) );
+			if ( in_array( $order, array( 'asc', 'desc' ), true ) ) {
+				$out['order'] = $order;
+			}
+		}
+
 		if ( ! empty( $source['paged'] ) ) {
 			$paged = absint( $source['paged'] );
 			if ( $paged > 1 ) {
@@ -887,13 +1064,20 @@ final class Admin_Page {
 		$per_page = (int) $this->settings->get( 'history_per_page', Settings::DEFAULT_HISTORY_PER_PAGE );
 		$list     = new History_List( $this->repository, $this->diff_service, $per_page );
 		$list->prepare_items();
+		$return_filters = $list->get_return_filters();
 		?>
 		<p class="difftrace-scope-note">
 			<?php esc_html_e( 'Scope: DiffTrace tracks server-side theme files only. Block theme Site Editor customizations stored in the database (templates, template parts, Global Styles) are not monitored.', 'difftrace' ); ?>
 		</p>
 
-		<form method="get" action="<?php echo esc_url( admin_url( 'tools.php' ) ); ?>">
-			<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_SLUG ); ?>" />
+		<?php $list->render_filter_form(); ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="difftrace-history-bulk-form">
+			<input type="hidden" name="action" value="difftrace_delete_revisions" />
+			<?php wp_nonce_field( 'difftrace_delete_revisions', 'difftrace_nonce' ); ?>
+			<?php foreach ( $return_filters as $f_key => $f_val ) : ?>
+				<input type="hidden" name="<?php echo esc_attr( $f_key ); ?>" value="<?php echo esc_attr( $f_val ); ?>" />
+			<?php endforeach; ?>
 			<?php $list->display(); ?>
 		</form>
 		<?php
@@ -911,6 +1095,7 @@ final class Admin_Page {
 		$layout_labels   = $this->settings->get_diff_layout_labels();
 		$status          = $this->scanner->get_status();
 		$latest_scan     = $status['latest_scan'];
+		$storage_stats   = $this->repository->get_storage_stats();
 		$max_size_kb     = (int) round( (int) $all_settings['max_file_size'] / 1024 );
 		?>
 
@@ -1006,6 +1191,53 @@ final class Admin_Page {
 									esc_html_e( 'Not scheduled', 'difftrace' );
 								}
 								?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'History Storage Size', 'difftrace' ); ?></th>
+							<td>
+								<?php
+								$stored_label   = size_format( (int) $storage_stats['snapshots_stored_bytes'], 1 );
+								$original_label = size_format( (int) $storage_stats['snapshots_original_bytes'], 1 );
+								$stored_str     = is_string( $stored_label ) && '' !== $stored_label ? $stored_label : '0 B';
+								$original_str   = is_string( $original_label ) && '' !== $original_label ? $original_label : '0 B';
+								if ( is_int( $storage_stats['db_estimated_bytes'] ) ) {
+									$db_label = size_format( $storage_stats['db_estimated_bytes'], 1 );
+									$db_str   = is_string( $db_label ) && '' !== $db_label ? $db_label : '0 B';
+									echo '<strong>' . esc_html(
+										sprintf(
+											/* translators: %s: Estimated total database table size including indexes. */
+											__( '~%s (estimated DB size)', 'difftrace' ),
+											$db_str
+										)
+									) . '</strong>';
+								} else {
+									echo '<strong>' . esc_html(
+										sprintf(
+											/* translators: %s: Stored compressed snapshot size. */
+											__( '%s (stored snapshots)', 'difftrace' ),
+											$stored_str
+										)
+									) . '</strong>';
+								}
+								?>
+								<br />
+								<span class="description">
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: 1: Compressed snapshot size, 2: Uncompressed snapshot size, 3: Total revisions count, 4: Change revisions count (excluding baseline), 5: Unique snapshots count, 6: Scan logs count. */
+											__( 'Snapshots: %1$s compressed (%2$s uncompressed) | Revisions: %3$d (%4$d changes) | Unique snapshots: %5$d | Scans: %6$d', 'difftrace' ),
+											$stored_str,
+											$original_str,
+											(int) $storage_stats['revisions_count'],
+											(int) $storage_stats['change_revisions_count'],
+											(int) $storage_stats['snapshots_count'],
+											(int) $storage_stats['scans_count']
+										)
+									);
+									?>
+								</span>
 							</td>
 						</tr>
 					</tbody>
@@ -1208,6 +1440,56 @@ final class Admin_Page {
 						<li><?php esc_html_e( 'Block theme Site Editor edits saved in the WordPress database (templates, template parts, Global Styles) are outside the scope of DiffTrace.', 'difftrace' ); ?></li>
 						<li><?php esc_html_e( 'Symbolic links, paths outside theme directories, temporary restore files (.difftrace-tmp-*), and .git / .svn / .hg / node_modules / .DS_Store / Thumbs.db / desktop.ini are automatically excluded.', 'difftrace' ); ?></li>
 					</ul>
+				</div>
+			</section>
+
+			<section class="difftrace-panel">
+				<h2><?php esc_html_e( 'History Cleanup & Data Management', 'difftrace' ); ?></h2>
+
+				<div class="difftrace-cleanup-block">
+					<h3><?php esc_html_e( 'Run Retention Cleanup Now', 'difftrace' ); ?></h3>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %d: Configured retention period in days. */
+								__( 'Immediately removes revisions older than %d day(s), unreferenced snapshots, and old scan logs. The latest active baseline for each file is preserved, and theme files on the server are never modified.', 'difftrace' ),
+								(int) $all_settings['retention_days']
+							)
+						);
+						?>
+					</p>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="difftrace_run_cleanup" />
+						<?php wp_nonce_field( 'difftrace_run_cleanup', 'difftrace_nonce' ); ?>
+						<p>
+							<button type="submit" class="button">
+								<?php esc_html_e( 'Run Cleanup Now', 'difftrace' ); ?>
+							</button>
+						</p>
+					</form>
+				</div>
+
+				<div class="difftrace-delete-confirm difftrace-purge-box">
+					<h3><?php esc_html_e( 'Delete All Past History (Keep Latest Baselines Only)', 'difftrace' ); ?></h3>
+					<p>
+						<?php esc_html_e( 'Permanently deletes all older change revisions, unreferenced snapshots, and old scan logs from the database while keeping only the latest baseline revision for each file. Theme files on the server will NOT be modified. This action cannot be undone.', 'difftrace' ); ?>
+					</p>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="difftrace_purge_history" />
+						<?php wp_nonce_field( 'difftrace_purge_history', 'difftrace_nonce' ); ?>
+						<p>
+							<label for="difftrace-confirm-purge-history">
+								<input type="checkbox" id="difftrace-confirm-purge-history" name="confirm_purge_history" value="1" />
+								<strong><?php esc_html_e( 'I understand that all past change history will be permanently deleted from the database (theme files will remain untouched).', 'difftrace' ); ?></strong>
+							</label>
+						</p>
+						<p>
+							<button type="submit" id="difftrace-purge-history-btn" class="button difftrace-button-danger" disabled="disabled">
+								<?php esc_html_e( 'Delete All Past History', 'difftrace' ); ?>
+							</button>
+						</p>
+					</form>
 				</div>
 			</section>
 		</div>

@@ -18,14 +18,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Installer {
 
-	public const DB_VERSION_OPTION       = 'difftrace_db_version';
-	public const SCAN_LOCK_OPTION        = 'difftrace_scan_lock';
-	public const SCAN_QUEUE_OPTION       = 'difftrace_scan_queue';
-	public const BASELINED_THEMES_OPTION = 'difftrace_baselined_themes';
+	public const DB_VERSION_OPTION            = 'difftrace_db_version';
+	public const SCAN_LOCK_OPTION             = 'difftrace_scan_lock';
+	public const SCAN_QUEUE_OPTION            = 'difftrace_scan_queue';
+	public const BASELINED_THEMES_OPTION      = 'difftrace_baselined_themes';
+	public const LINE_STATS_BACKFILLED_OPTION = 'difftrace_line_stats_backfilled';
+	public const PENDING_UPDATE_THEMES_OPTION = 'difftrace_pending_update_themes';
 
 	public const CRON_SCAN_HOOK          = 'difftrace_scheduled_scan';
 	public const CRON_SCAN_CONTINUE_HOOK = 'difftrace_continue_scan';
 	public const CRON_PRUNE_HOOK         = 'difftrace_daily_prune';
+	public const CRON_THEME_UPDATE_HOOK  = 'difftrace_theme_update_scan';
 
 	public const MIN_PHP_VERSION = '8.3';
 	public const MIN_WP_VERSION  = '7.1';
@@ -133,9 +136,11 @@ final class Installer {
 		wp_unschedule_hook( self::CRON_SCAN_HOOK );
 		wp_unschedule_hook( self::CRON_SCAN_CONTINUE_HOOK );
 		wp_unschedule_hook( self::CRON_PRUNE_HOOK );
+		wp_unschedule_hook( self::CRON_THEME_UPDATE_HOOK );
 
 		delete_option( self::SCAN_LOCK_OPTION );
 		delete_option( self::SCAN_QUEUE_OPTION );
+		delete_option( self::PENDING_UPDATE_THEMES_OPTION );
 	}
 
 	/**
@@ -144,6 +149,9 @@ final class Installer {
 	public static function maybe_upgrade(): void {
 		$installed_version = (string) get_option( self::DB_VERSION_OPTION, '' );
 		if ( version_compare( $installed_version, DIFFTRACE_DB_VERSION, '<' ) ) {
+			if ( '' !== $installed_version && version_compare( $installed_version, '1.1.0', '<' ) ) {
+				delete_option( self::LINE_STATS_BACKFILLED_OPTION );
+			}
 			self::create_tables();
 		}
 	}
@@ -172,6 +180,9 @@ final class Installer {
 	snapshot_id bigint(20) unsigned DEFAULT NULL,
 	content_hash char(64) DEFAULT NULL,
 	content_size bigint(20) unsigned DEFAULT NULL,
+	lines_added int(10) unsigned DEFAULT NULL,
+	lines_removed int(10) unsigned DEFAULT NULL,
+	lines_changed int(10) unsigned DEFAULT NULL,
 	is_binary tinyint(1) unsigned NOT NULL DEFAULT 0,
 	restored_from_id bigint(20) unsigned DEFAULT NULL,
 	status_note text DEFAULT NULL,
@@ -181,6 +192,7 @@ final class Installer {
 	PRIMARY KEY  (id),
 	KEY theme_path_id (theme_slug, path_hash, id),
 	KEY created_at_utc (created_at_utc),
+	KEY lines_changed_id (lines_changed, id),
 	KEY event_source (event_type, source),
 	KEY snapshot_id (snapshot_id),
 	KEY scan_id (scan_id)

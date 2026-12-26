@@ -389,13 +389,138 @@ final class Diff_Service {
 	 */
 	public function get_source_label( string $source ): string {
 		return match ( $source ) {
-			Repository::SOURCE_EDITOR      => __( 'Theme Editor', 'difftrace' ),
-			Repository::SOURCE_SCAN        => __( 'Scan', 'difftrace' ),
-			Repository::SOURCE_RESTORE     => __( 'Restore', 'difftrace' ),
-			Repository::SOURCE_PRE_RESTORE => __( 'Pre-restore backup', 'difftrace' ),
-			'current'                      => __( 'Current file', 'difftrace' ),
-			default                        => $source,
+			Repository::SOURCE_EDITOR       => __( 'Theme Editor', 'difftrace' ),
+			Repository::SOURCE_SCAN         => __( 'Scan', 'difftrace' ),
+			Repository::SOURCE_THEME_UPDATE => __( 'Theme Update', 'difftrace' ),
+			Repository::SOURCE_RESTORE      => __( 'Restore', 'difftrace' ),
+			Repository::SOURCE_PRE_RESTORE  => __( 'Pre-restore backup', 'difftrace' ),
+			'current'                       => __( 'Current file', 'difftrace' ),
+			default                         => $source,
 		};
+	}
+
+	/**
+	 * Calculates added, removed, and total changed line counts between two text versions.
+	 *
+	 * Uses WordPress core Text_Diff when available for exact line-level accuracy,
+	 * with a fast multiset fallback for extremely large files (> 10,000 combined lines)
+	 * or CLI environments where wp-diff.php is unavailable.
+	 *
+	 * @param string|null $left_text    Previous text content (null for newly added files).
+	 * @param string|null $right_text   New text content (null for deleted files).
+	 * @param bool        $is_binary    Whether either side is binary.
+	 * @param bool        $is_too_large Whether either side exceeded the snapshot size limit.
+	 * @return array{lines_added: ?int, lines_removed: ?int, lines_changed: ?int}
+	 */
+	public static function calculate_line_change_stats(
+		?string $left_text,
+		?string $right_text,
+		bool $is_binary = false,
+		bool $is_too_large = false
+	): array {
+		if ( $is_binary || $is_too_large || ( null === $left_text && null === $right_text ) ) {
+			return array(
+				'lines_added'   => null,
+				'lines_removed' => null,
+				'lines_changed' => null,
+			);
+		}
+
+		$split_lines = static function ( string $text ): array {
+			$normalized = str_replace( array( "\r\n", "\r" ), "\n", $text );
+			if ( '' === $normalized ) {
+				return array();
+			}
+			return explode( "\n", $normalized );
+		};
+
+		if ( null === $left_text ) {
+			$added = count( $split_lines( (string) $right_text ) );
+			return array(
+				'lines_added'   => $added,
+				'lines_removed' => 0,
+				'lines_changed' => $added,
+			);
+		}
+
+		if ( null === $right_text ) {
+			$removed = count( $split_lines( $left_text ) );
+			return array(
+				'lines_added'   => 0,
+				'lines_removed' => $removed,
+				'lines_changed' => $removed,
+			);
+		}
+
+		$left_lines  = $split_lines( $left_text );
+		$right_lines = $split_lines( $right_text );
+
+		if ( $left_lines === $right_lines ) {
+			return array(
+				'lines_added'   => 0,
+				'lines_removed' => 0,
+				'lines_changed' => 0,
+			);
+		}
+
+		$total_lines = count( $left_lines ) + count( $right_lines );
+
+		if ( $total_lines <= 10000 ) {
+			if ( ! class_exists( 'Text_Diff', false ) && defined( 'WPINC' ) ) {
+				$wp_diff_path = ABSPATH . WPINC . '/wp-diff.php';
+				if ( is_file( $wp_diff_path ) ) {
+					require_once $wp_diff_path;
+				}
+			}
+
+			if ( class_exists( 'Text_Diff', false ) ) {
+				$text_diff = new \Text_Diff( 'auto', array( $left_lines, $right_lines ) );
+				$added     = 0;
+				$removed   = 0;
+
+				foreach ( $text_diff->getDiff() as $op ) {
+					if ( $op instanceof \Text_Diff_Op_add ) {
+						$added += is_array( $op->final ) ? count( $op->final ) : 0;
+					} elseif ( $op instanceof \Text_Diff_Op_delete ) {
+						$removed += is_array( $op->orig ) ? count( $op->orig ) : 0;
+					} elseif ( $op instanceof \Text_Diff_Op_change ) {
+						$removed += is_array( $op->orig ) ? count( $op->orig ) : 0;
+						$added   += is_array( $op->final ) ? count( $op->final ) : 0;
+					}
+				}
+
+				return array(
+					'lines_added'   => $added,
+					'lines_removed' => $removed,
+					'lines_changed' => $added + $removed,
+				);
+			}
+		}
+
+		// Fast bounded fallback for huge files or environments without Text_Diff.
+		$left_counts  = array_count_values( $left_lines );
+		$right_counts = array_count_values( $right_lines );
+		$added        = 0;
+		$removed      = 0;
+
+		foreach ( $left_counts as $line => $l_count ) {
+			$r_count = $right_counts[ $line ] ?? 0;
+			if ( $l_count > $r_count ) {
+				$removed += ( $l_count - $r_count );
+			}
+		}
+		foreach ( $right_counts as $line => $r_count ) {
+			$l_count = $left_counts[ $line ] ?? 0;
+			if ( $r_count > $l_count ) {
+				$added += ( $r_count - $l_count );
+			}
+		}
+
+		return array(
+			'lines_added'   => $added,
+			'lines_removed' => $removed,
+			'lines_changed' => $added + $removed,
+		);
 	}
 
 	/**

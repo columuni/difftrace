@@ -36,6 +36,8 @@ $difftrace_cleanup_site = static function (): void {
 		'difftrace_scan_lock',
 		'difftrace_scan_queue',
 		'difftrace_baselined_themes',
+		'difftrace_line_stats_backfilled',
+		'difftrace_pending_update_themes',
 	);
 
 	foreach ( $options as $option ) {
@@ -46,6 +48,7 @@ $difftrace_cleanup_site = static function (): void {
 		'difftrace_scheduled_scan',
 		'difftrace_continue_scan',
 		'difftrace_daily_prune',
+		'difftrace_theme_update_scan',
 	);
 
 	foreach ( $cron_hooks as $hook ) {

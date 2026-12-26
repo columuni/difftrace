@@ -318,6 +318,16 @@ final class Restorer {
 				);
 			}
 
+			$delete_stats = array(
+				'lines_added'   => null,
+				'lines_removed' => null,
+				'lines_changed' => null,
+			);
+			$curr_info    = is_array( $preview['current_info'] ?? null ) ? $preview['current_info'] : null;
+			if ( null !== $curr_info && empty( $curr_info['is_binary'] ) && empty( $curr_info['too_large'] ) ) {
+				$delete_stats = Diff_Service::calculate_line_change_stats( (string) ( $curr_info['content'] ?? '' ), null );
+			}
+
 			$restored_id = $this->repository->insert_revision(
 				array(
 					'theme_slug'       => $theme_slug,
@@ -328,6 +338,9 @@ final class Restorer {
 					'snapshot_id'      => null,
 					'content_hash'     => null,
 					'content_size'     => null,
+					'lines_added'      => $delete_stats['lines_added'],
+					'lines_removed'    => $delete_stats['lines_removed'],
+					'lines_changed'    => $delete_stats['lines_changed'],
 					'is_binary'        => false,
 					'restored_from_id' => $revision_id,
 					'user_id'          => $user_id,
@@ -372,7 +385,27 @@ final class Restorer {
 			);
 		}
 
-		$event_type  = self::ACTION_CREATE === $action ? Repository::EVENT_ADDED : Repository::EVENT_MODIFIED;
+		$event_type    = self::ACTION_CREATE === $action ? Repository::EVENT_ADDED : Repository::EVENT_MODIFIED;
+		$restore_stats = array(
+			'lines_added'   => null,
+			'lines_removed' => null,
+			'lines_changed' => null,
+		);
+
+		if ( empty( $revision['is_binary'] ) ) {
+			if ( self::ACTION_CREATE === $action ) {
+				$restore_stats = Diff_Service::calculate_line_change_stats( null, (string) $snapshot['content'] );
+			} else {
+				$curr_info = is_array( $preview['current_info'] ?? null ) ? $preview['current_info'] : null;
+				if ( null !== $curr_info && empty( $curr_info['is_binary'] ) && empty( $curr_info['too_large'] ) ) {
+					$restore_stats = Diff_Service::calculate_line_change_stats(
+						(string) ( $curr_info['content'] ?? '' ),
+						(string) $snapshot['content']
+					);
+				}
+			}
+		}
+
 		$restored_id = $this->repository->insert_revision(
 			array(
 				'theme_slug'       => $theme_slug,
@@ -383,6 +416,9 @@ final class Restorer {
 				'snapshot_id'      => (int) $revision['snapshot_id'],
 				'content_hash'     => (string) $snapshot['content_hash'],
 				'content_size'     => (int) $snapshot['original_size'],
+				'lines_added'      => $restore_stats['lines_added'],
+				'lines_removed'    => $restore_stats['lines_removed'],
+				'lines_changed'    => $restore_stats['lines_changed'],
 				'is_binary'        => (bool) $revision['is_binary'],
 				'restored_from_id' => $revision_id,
 				'user_id'          => $user_id,
@@ -497,6 +533,28 @@ final class Restorer {
 			$snapshot_id = $stored['snapshot_id'];
 		}
 
+		$pre_stats = array(
+			'lines_added'   => null,
+			'lines_removed' => null,
+			'lines_changed' => null,
+		);
+		if ( empty( $current_info['is_binary'] ) && empty( $current_info['too_large'] ) ) {
+			if ( Repository::EVENT_ADDED === $event_type ) {
+				$pre_stats = Diff_Service::calculate_line_change_stats( null, (string) ( $current_info['content'] ?? '' ) );
+			} elseif ( is_array( $latest ) && empty( $latest['is_binary'] ) && Repository::STATUS_STORED === $latest['storage_status'] ) {
+				$prev_snap = $this->repository->get_snapshot_content(
+					(int) ( $latest['snapshot_id'] ?? 0 ),
+					is_string( $latest['content_hash'] ) ? $latest['content_hash'] : null
+				);
+				if ( $prev_snap['ok'] ) {
+					$pre_stats = Diff_Service::calculate_line_change_stats(
+						(string) $prev_snap['content'],
+						(string) ( $current_info['content'] ?? '' )
+					);
+				}
+			}
+		}
+
 		$revision_id = $this->repository->insert_revision(
 			array(
 				'theme_slug'     => $theme_slug,
@@ -507,6 +565,9 @@ final class Restorer {
 				'snapshot_id'    => $snapshot_id,
 				'content_hash'   => $current_info['content_hash'],
 				'content_size'   => $current_info['content_size'],
+				'lines_added'    => $pre_stats['lines_added'],
+				'lines_removed'  => $pre_stats['lines_removed'],
+				'lines_changed'  => $pre_stats['lines_changed'],
 				'is_binary'      => (bool) $current_info['is_binary'],
 				'status_note'    => $status_note,
 				'user_id'        => $user_id,

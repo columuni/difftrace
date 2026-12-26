@@ -135,28 +135,59 @@ final class Plugin {
 		add_filter( 'cron_schedules', array( Installer::class, 'register_cron_schedules' ) );
 		add_action( 'update_option_' . Settings::OPTION_KEY, array( $this, 'on_settings_updated' ), 10, 2 );
 
-		// WP-Cron hooks for scheduled scans and daily retention pruning.
+		// WP-Cron hooks for scheduled scans, deferred theme-update scans, and daily retention pruning.
 		add_action( Installer::CRON_SCAN_HOOK, array( $this->scanner, 'run_scheduled_scan' ) );
 		add_action( Installer::CRON_SCAN_CONTINUE_HOOK, array( $this->scanner, 'continue_scheduled_scan' ) );
+		add_action( Installer::CRON_THEME_UPDATE_HOOK, array( $this->scanner, 'run_pending_theme_update_scan' ) );
 		add_action( Installer::CRON_PRUNE_HOOK, array( $this->pruner, 'run' ) );
+
+		// Theme update tracking (automatic, manual, or ZIP theme upgrades).
+		add_action( 'upgrader_process_complete', array( $this->scanner, 'handle_upgrader_process_complete' ), 10, 2 );
 
 		// Theme File Editor change tracking.
 		$this->editor_tracker->register();
 
-		// Admin interface (Tools -> Theme File History).
+		// Admin interface (Tools -> DiffTrace).
 		if ( is_admin() ) {
 			$this->admin_page = new Admin\Admin_Page(
 				$this->settings,
 				$this->repository,
 				$this->scanner,
 				$this->diff_service,
-				$this->restorer
+				$this->restorer,
+				$this->pruner
 			);
 			$this->admin_page->register();
 		}
 
 		Installer::maybe_upgrade();
 		Installer::ensure_prune_event();
+
+		if ( is_admin() ) {
+			$this->maybe_backfill_line_stats();
+		}
+	}
+
+	/**
+	 * Runs one bounded backfill pass in wp-admin to populate line change stats for existing revisions after upgrade.
+	 */
+	private function maybe_backfill_line_stats(): void {
+		$state = get_option( Installer::LINE_STATS_BACKFILLED_OPTION, null );
+		if ( is_array( $state ) && ! empty( $state['done'] ) ) {
+			return;
+		}
+
+		$last_id = is_array( $state ) ? max( 0, (int) ( $state['last_id'] ?? 0 ) ) : 0;
+		$result  = $this->repository->backfill_missing_line_stats( $last_id, 100, 3.0 );
+
+		update_option(
+			Installer::LINE_STATS_BACKFILLED_OPTION,
+			array(
+				'done'    => ! empty( $result['done'] ),
+				'last_id' => (int) $result['last_id'],
+			),
+			false
+		);
 	}
 
 	/**

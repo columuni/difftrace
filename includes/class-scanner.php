@@ -93,14 +93,119 @@ final class Scanner {
 	}
 
 	/**
+	 * Handles WordPress theme upgrades (automatic, manual, or ZIP upload) via upgrader_process_complete.
+	 *
+	 * Starts a theme-scoped scan immediately for updated monitored themes with source "theme_update",
+	 * or queues a one-shot background scan if another scan lock is currently active.
+	 *
+	 * @param mixed $upgrader   WP_Upgrader instance.
+	 * @param mixed $hook_extra Upgrade context array.
+	 */
+	public function handle_upgrader_process_complete( mixed $upgrader, mixed $hook_extra ): void {
+		if ( ! is_array( $hook_extra ) || 'theme' !== ( $hook_extra['type'] ?? '' ) ) {
+			return;
+		}
+
+		$action = (string) ( $hook_extra['action'] ?? '' );
+		if ( ! in_array( $action, array( 'update', 'install' ), true ) ) {
+			return;
+		}
+
+		$updated_slugs = $this->extract_updated_theme_slugs( $upgrader, $hook_extra );
+		if ( empty( $updated_slugs ) ) {
+			return;
+		}
+
+		$monitored = $this->settings->get_monitored_theme_slugs();
+		$matched   = array_values( array_intersect( $monitored, $updated_slugs ) );
+		if ( empty( $matched ) ) {
+			return;
+		}
+
+		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+		$started = $this->start_scan( 'theme_update', $user_id, $matched, Repository::SOURCE_THEME_UPDATE );
+
+		if ( ! $started['ok'] ) {
+			if ( ! empty( $started['locked'] ) ) {
+				$this->queue_pending_theme_update_scan( $matched );
+			}
+			return;
+		}
+
+		if ( ! empty( $started['done'] ) ) {
+			return;
+		}
+
+		$result = $this->process_batch( (string) $started['lock_token'] );
+		if ( $result['ok'] && empty( $result['done'] ) ) {
+			$this->schedule_cron_continuation();
+		}
+	}
+
+	/**
+	 * WP-Cron entry point for deferred theme-update scans when another scan lock was busy.
+	 */
+	public function run_pending_theme_update_scan(): void {
+		$pending = get_option( Installer::PENDING_UPDATE_THEMES_OPTION, null );
+		if ( ! is_array( $pending ) || empty( $pending['themes'] ) || ! is_array( $pending['themes'] ) ) {
+			delete_option( Installer::PENDING_UPDATE_THEMES_OPTION );
+			return;
+		}
+
+		$themes   = array_values( array_unique( array_filter( array_map( 'strval', $pending['themes'] ) ) ) );
+		$attempts = (int) ( $pending['attempts'] ?? 0 );
+
+		$started = $this->start_scan( 'theme_update', 0, $themes, Repository::SOURCE_THEME_UPDATE );
+		if ( ! $started['ok'] ) {
+			if ( ! empty( $started['locked'] ) && $attempts < 3 ) {
+				update_option(
+					Installer::PENDING_UPDATE_THEMES_OPTION,
+					array(
+						'themes'   => $themes,
+						'attempts' => $attempts + 1,
+					),
+					false
+				);
+				if ( false === wp_next_scheduled( Installer::CRON_THEME_UPDATE_HOOK ) ) {
+					wp_schedule_single_event( time() + 30, Installer::CRON_THEME_UPDATE_HOOK );
+				}
+			} else {
+				delete_option( Installer::PENDING_UPDATE_THEMES_OPTION );
+			}
+			return;
+		}
+
+		delete_option( Installer::PENDING_UPDATE_THEMES_OPTION );
+
+		if ( ! empty( $started['done'] ) ) {
+			return;
+		}
+
+		$result = $this->process_batch( (string) $started['lock_token'] );
+		if ( $result['ok'] && empty( $result['done'] ) ) {
+			$this->schedule_cron_continuation();
+		}
+	}
+
+	/**
 	 * Step 1: Acquires execution lock, builds the file queue, and initializes a scan record.
 	 *
-	 * @param string $trigger_type 'manual' or 'cron'.
-	 * @param int    $user_id      Initiating WordPress user ID (0 for cron).
+	 * @param string            $trigger_type    'manual', 'cron', or 'theme_update'.
+	 * @param int               $user_id         Initiating WordPress user ID (0 for cron).
+	 * @param list<string>|null $specific_themes Optional subset of monitored theme slugs to scan.
+	 * @param string            $revision_source Revision source constant (SOURCE_SCAN or SOURCE_THEME_UPDATE).
 	 * @return array<string, mixed>
 	 */
-	public function start_scan( string $trigger_type = 'manual', int $user_id = 0 ): array {
-		$trigger_type = in_array( $trigger_type, array( 'manual', 'cron' ), true ) ? $trigger_type : 'manual';
+	public function start_scan(
+		string $trigger_type = 'manual',
+		int $user_id = 0,
+		?array $specific_themes = null,
+		string $revision_source = Repository::SOURCE_SCAN
+	): array {
+		$trigger_type    = in_array( $trigger_type, array( 'manual', 'cron', 'theme_update' ), true ) ? $trigger_type : 'manual';
+		$revision_source = in_array( $revision_source, array( Repository::SOURCE_SCAN, Repository::SOURCE_THEME_UPDATE ), true )
+			? $revision_source
+			: Repository::SOURCE_SCAN;
 
 		$this->recover_stale_lock_if_needed();
 
@@ -113,8 +218,14 @@ final class Scanner {
 			);
 		}
 
-		$target_themes = $this->settings->get_monitored_theme_slugs();
-		$scan_id       = $this->repository->create_scan( $trigger_type, $target_themes, $user_id );
+		$monitored_themes = $this->settings->get_monitored_theme_slugs();
+		if ( is_array( $specific_themes ) ) {
+			$clean_specific = array_values( array_unique( array_filter( array_map( 'strval', $specific_themes ) ) ) );
+			$target_themes  = array_values( array_intersect( $monitored_themes, $clean_specific ) );
+		} else {
+			$target_themes = $monitored_themes;
+		}
+		$scan_id = $this->repository->create_scan( $trigger_type, $target_themes, $user_id );
 
 		if ( null === $scan_id ) {
 			$this->release_lock();
@@ -200,6 +311,7 @@ final class Scanner {
 			'scan_id'                 => $scan_id,
 			'lock_token'              => $lock_token,
 			'trigger_type'            => $trigger_type,
+			'revision_source'         => $revision_source,
 			'user_id'                 => max( 0, $user_id ),
 			'target_themes'           => $target_themes,
 			'baseline_themes'         => $baseline_themes,
@@ -470,16 +582,26 @@ final class Scanner {
 			$snapshot_id = $stored['snapshot_id'];
 		}
 
+		$revision_source = (string) ( $queue['revision_source'] ?? Repository::SOURCE_SCAN );
+		if ( ! in_array( $revision_source, array( Repository::SOURCE_SCAN, Repository::SOURCE_THEME_UPDATE ), true ) ) {
+			$revision_source = Repository::SOURCE_SCAN;
+		}
+
+		$line_stats = $this->calculate_line_stats_for_file_change( $event_type, $latest, $inspected );
+
 		$revision_id = $this->repository->insert_revision(
 			array(
 				'theme_slug'     => $theme_slug,
 				'relative_path'  => $relative_path,
 				'event_type'     => $event_type,
-				'source'         => Repository::SOURCE_SCAN,
+				'source'         => $revision_source,
 				'storage_status' => $storage_status,
 				'snapshot_id'    => $snapshot_id,
 				'content_hash'   => $inspected['content_hash'],
 				'content_size'   => $inspected['content_size'],
+				'lines_added'    => $line_stats['lines_added'],
+				'lines_removed'  => $line_stats['lines_removed'],
+				'lines_changed'  => $line_stats['lines_changed'],
 				'is_binary'      => (bool) $inspected['is_binary'],
 				'status_note'    => $status_note,
 				'scan_id'        => $scan_id,
@@ -561,16 +683,27 @@ final class Scanner {
 					continue;
 				}
 
+				$revision_source = (string) ( $queue['revision_source'] ?? Repository::SOURCE_SCAN );
+				if ( ! in_array( $revision_source, array( Repository::SOURCE_SCAN, Repository::SOURCE_THEME_UPDATE ), true ) ) {
+					$revision_source = Repository::SOURCE_SCAN;
+				}
+
+				$prev_rev   = $this->repository->get_latest_revision_for_file( $theme_slug, $known_path );
+				$line_stats = $this->calculate_line_stats_for_deletion( $prev_rev );
+
 				$revision_id = $this->repository->insert_revision(
 					array(
 						'theme_slug'     => $theme_slug,
 						'relative_path'  => $known_path,
 						'event_type'     => Repository::EVENT_DELETED,
-						'source'         => Repository::SOURCE_SCAN,
+						'source'         => $revision_source,
 						'storage_status' => Repository::STATUS_DELETED,
 						'snapshot_id'    => null,
 						'content_hash'   => null,
 						'content_size'   => null,
+						'lines_added'    => $line_stats['lines_added'],
+						'lines_removed'  => $line_stats['lines_removed'],
+						'lines_changed'  => $line_stats['lines_changed'],
 						'is_binary'      => false,
 						'scan_id'        => $scan_id,
 						'user_id'        => $user_id,
@@ -811,6 +944,144 @@ final class Scanner {
 			$stored[] = $theme_slug;
 			update_option( Installer::BASELINED_THEMES_OPTION, array_values( $stored ), false );
 		}
+	}
+
+	/**
+	 * Extracts updated theme slugs from upgrader_process_complete hook arguments.
+	 *
+	 * @param mixed                $upgrader   WP_Upgrader instance.
+	 * @param array<string, mixed> $hook_extra Hook extra metadata.
+	 * @return list<string>
+	 */
+	private function extract_updated_theme_slugs( mixed $upgrader, array $hook_extra ): array {
+		$slugs = array();
+
+		if ( ! empty( $hook_extra['themes'] ) && is_array( $hook_extra['themes'] ) ) {
+			foreach ( $hook_extra['themes'] as $slug ) {
+				if ( is_string( $slug ) && '' !== trim( $slug ) ) {
+					$slugs[] = sanitize_text_field( $slug );
+				}
+			}
+		}
+
+		if ( ! empty( $hook_extra['theme'] ) && is_string( $hook_extra['theme'] ) ) {
+			$slugs[] = sanitize_text_field( $hook_extra['theme'] );
+		}
+
+		if ( empty( $slugs ) && is_object( $upgrader ) && isset( $upgrader->result ) && is_array( $upgrader->result ) ) {
+			$dest = $upgrader->result['destination_name'] ?? '';
+			if ( is_string( $dest ) && '' !== trim( $dest ) ) {
+				$slugs[] = sanitize_text_field( $dest );
+			}
+		}
+
+		return array_values( array_unique( array_filter( $slugs ) ) );
+	}
+
+	/**
+	 * Queues a deferred theme-update scan when the scan lock is busy.
+	 *
+	 * @param list<string> $theme_slugs Updated monitored theme slugs.
+	 */
+	private function queue_pending_theme_update_scan( array $theme_slugs ): void {
+		$existing = get_option( Installer::PENDING_UPDATE_THEMES_OPTION, null );
+		$merged   = $theme_slugs;
+
+		if ( is_array( $existing ) && ! empty( $existing['themes'] ) && is_array( $existing['themes'] ) ) {
+			$merged = array_merge( array_map( 'strval', $existing['themes'] ), $theme_slugs );
+		}
+
+		$merged = array_values( array_unique( array_filter( $merged ) ) );
+		if ( empty( $merged ) ) {
+			return;
+		}
+
+		update_option(
+			Installer::PENDING_UPDATE_THEMES_OPTION,
+			array(
+				'themes'   => $merged,
+				'attempts' => 0,
+			),
+			false
+		);
+
+		if ( false === wp_next_scheduled( Installer::CRON_THEME_UPDATE_HOOK ) ) {
+			wp_schedule_single_event( time() + 30, Installer::CRON_THEME_UPDATE_HOOK );
+		}
+	}
+
+	/**
+	 * Computes line change statistics for a newly added or modified text file during scanning.
+	 *
+	 * @param string                    $event_type Event type constant.
+	 * @param array<string, mixed>|null $latest     Previous latest revision row (if any).
+	 * @param array<string, mixed>      $inspected  Inspected file data.
+	 * @return array{lines_added: ?int, lines_removed: ?int, lines_changed: ?int}
+	 */
+	private function calculate_line_stats_for_file_change( string $event_type, ?array $latest, array $inspected ): array {
+		$empty = array(
+			'lines_added'   => null,
+			'lines_removed' => null,
+			'lines_changed' => null,
+		);
+
+		if ( Repository::EVENT_BASELINE === $event_type || ! empty( $inspected['is_binary'] ) || ! empty( $inspected['too_large'] ) ) {
+			return $empty;
+		}
+
+		$new_text = (string) ( $inspected['content'] ?? '' );
+
+		if ( Repository::EVENT_ADDED === $event_type || null === $latest || Repository::EVENT_DELETED === $latest['event_type'] ) {
+			return Diff_Service::calculate_line_change_stats( null, $new_text );
+		}
+
+		if ( ! empty( $latest['is_binary'] ) || Repository::STATUS_STORED !== $latest['storage_status'] ) {
+			return $empty;
+		}
+
+		$prev_snap = $this->repository->get_snapshot_content(
+			(int) ( $latest['snapshot_id'] ?? 0 ),
+			is_string( $latest['content_hash'] ) ? $latest['content_hash'] : null
+		);
+		if ( ! $prev_snap['ok'] ) {
+			return $empty;
+		}
+
+		return Diff_Service::calculate_line_change_stats( (string) $prev_snap['content'], $new_text );
+	}
+
+	/**
+	 * Computes removed line statistics for a deleted file against its immediately preceding stored revision.
+	 *
+	 * @param array<string, mixed>|null $prev_rev Previous latest revision row.
+	 * @return array{lines_added: ?int, lines_removed: ?int, lines_changed: ?int}
+	 */
+	private function calculate_line_stats_for_deletion( ?array $prev_rev ): array {
+		if (
+			! is_array( $prev_rev ) ||
+			! empty( $prev_rev['is_binary'] ) ||
+			Repository::STATUS_STORED !== ( $prev_rev['storage_status'] ?? '' )
+		) {
+			return array(
+				'lines_added'   => null,
+				'lines_removed' => null,
+				'lines_changed' => null,
+			);
+		}
+
+		$prev_snap = $this->repository->get_snapshot_content(
+			(int) ( $prev_rev['snapshot_id'] ?? 0 ),
+			is_string( $prev_rev['content_hash'] ) ? $prev_rev['content_hash'] : null
+		);
+		if ( ! $prev_snap['ok'] ) {
+			return array(
+				'lines_added'   => null,
+				'lines_removed' => null,
+				'lines_changed' => null,
+			);
+		}
+
+		return Diff_Service::calculate_line_change_stats( (string) $prev_snap['content'], null );
 	}
 
 	/**

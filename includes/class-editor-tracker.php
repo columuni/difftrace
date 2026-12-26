@@ -182,6 +182,32 @@ final class Editor_Tracker {
 
 		if ( ! $latest_matches_before && ! empty( $before['ok'] ) ) {
 			$before_event = null === $latest ? Repository::EVENT_BASELINE : Repository::EVENT_MODIFIED;
+			$before_stats = array(
+				'lines_added'   => null,
+				'lines_removed' => null,
+				'lines_changed' => null,
+			);
+
+			if (
+				Repository::EVENT_MODIFIED === $before_event &&
+				empty( $before['is_binary'] ) &&
+				empty( $before['too_large'] ) &&
+				is_array( $latest ) &&
+				empty( $latest['is_binary'] ) &&
+				Repository::STATUS_STORED === $latest['storage_status']
+			) {
+				$prev_snap = $this->repository->get_snapshot_content(
+					(int) ( $latest['snapshot_id'] ?? 0 ),
+					is_string( $latest['content_hash'] ) ? $latest['content_hash'] : null
+				);
+				if ( $prev_snap['ok'] ) {
+					$before_stats = Diff_Service::calculate_line_change_stats(
+						(string) $prev_snap['content'],
+						(string) ( $before['content'] ?? '' )
+					);
+				}
+			}
+
 			$this->persist_inspected_revision(
 				$pending['theme_slug'],
 				$pending['relative_path'],
@@ -189,7 +215,26 @@ final class Editor_Tracker {
 				$before_event,
 				Repository::SOURCE_EDITOR,
 				$pending['user_id'],
-				$pending['max_file_size']
+				$pending['max_file_size'],
+				$before_stats
+			);
+		}
+
+		$after_stats = array(
+			'lines_added'   => null,
+			'lines_removed' => null,
+			'lines_changed' => null,
+		);
+		if (
+			empty( $after['is_binary'] ) &&
+			empty( $after['too_large'] ) &&
+			! empty( $before['ok'] ) &&
+			empty( $before['is_binary'] ) &&
+			empty( $before['too_large'] )
+		) {
+			$after_stats = Diff_Service::calculate_line_change_stats(
+				(string) ( $before['content'] ?? '' ),
+				(string) ( $after['content'] ?? '' )
 			);
 		}
 
@@ -200,7 +245,8 @@ final class Editor_Tracker {
 			Repository::EVENT_MODIFIED,
 			Repository::SOURCE_EDITOR,
 			$pending['user_id'],
-			$pending['max_file_size']
+			$pending['max_file_size'],
+			$after_stats
 		);
 	}
 
@@ -259,7 +305,8 @@ final class Editor_Tracker {
 		string $event_type,
 		string $source,
 		int $user_id,
-		int $max_file_size
+		int $max_file_size,
+		array $line_stats = array()
 	): void {
 		$storage_status = Repository::STATUS_STORED;
 		$snapshot_id    = null;
@@ -293,6 +340,9 @@ final class Editor_Tracker {
 				'snapshot_id'    => $snapshot_id,
 				'content_hash'   => $inspected['content_hash'],
 				'content_size'   => $inspected['content_size'],
+				'lines_added'    => $line_stats['lines_added'] ?? null,
+				'lines_removed'  => $line_stats['lines_removed'] ?? null,
+				'lines_changed'  => $line_stats['lines_changed'] ?? null,
 				'is_binary'      => (bool) $inspected['is_binary'],
 				'status_note'    => $status_note,
 				'user_id'        => $user_id,

@@ -1,6 +1,14 @@
 === DiffTrace Changelog ===
 
-= 0.1.0 (Unreleased) =
+= 0.2.0 (Unreleased) =
+* Added estimated database table size and compressed/uncompressed snapshot storage statistics to the Settings & Scan screen.
+* Added quick date range filter buttons (Today, Last 7 days, Last 30 days) and sorting by date, changed line count, and file size (via both column headers and a mobile-friendly sort selector).
+* Added per-revision line change tracking (`lines_added`, `lines_removed`, `lines_changed` in DB schema `1.1.0`), `+added / -removed` badges in the History list, and bounded automatic backfill for existing revisions on upgrade.
+* Added WordPress theme update tracking via `upgrader_process_complete`, scanning updated monitored themes under the dedicated `Theme Update` source (with automatic deferred retry if another scan lock is busy).
+* Added safe manual history management that never modifies theme files on disk and always protects each file's latest baseline: single-row delete, bulk checkbox deletion, immediate "Run Cleanup Now" button, and confirmed "Delete All Past History (Keep Latest Baselines Only)" reset.
+* Updated history timestamps to language-neutral `Y-m-d H:i` (site timezone) and improved mobile (`<= 782px`) list-table layout compatibility for WordPress 7.1–7.2.
+
+= 0.1.0 =
 * Initial MVP implementation for tracking WordPress theme file changes, inspecting diffs, and safely restoring previous versions.
 * Added dual change detection: automatic before-and-after capture for WordPress Theme File Editor saves and chunked manual/scheduled scans for external (FTP/SSH) file changes.
 * Added dedicated custom database tables with RFC 1952 gzip snapshot compression, SHA-256 checksum deduplication and integrity verification, and daily retention pruning.

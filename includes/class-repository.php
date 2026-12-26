@@ -23,10 +23,11 @@ final class Repository {
 	public const EVENT_MODIFIED = 'modified';
 	public const EVENT_DELETED  = 'deleted';
 
-	public const SOURCE_EDITOR      = 'editor';
-	public const SOURCE_SCAN        = 'scan';
-	public const SOURCE_RESTORE     = 'restore';
-	public const SOURCE_PRE_RESTORE = 'pre_restore';
+	public const SOURCE_EDITOR       = 'editor';
+	public const SOURCE_SCAN         = 'scan';
+	public const SOURCE_THEME_UPDATE = 'theme_update';
+	public const SOURCE_RESTORE      = 'restore';
+	public const SOURCE_PRE_RESTORE  = 'pre_restore';
 
 	public const STATUS_STORED    = 'stored';
 	public const STATUS_DELETED   = 'deleted';
@@ -47,6 +48,7 @@ final class Repository {
 	private const ALLOWED_SOURCES = array(
 		self::SOURCE_EDITOR,
 		self::SOURCE_SCAN,
+		self::SOURCE_THEME_UPDATE,
 		self::SOURCE_RESTORE,
 		self::SOURCE_PRE_RESTORE,
 	);
@@ -408,6 +410,18 @@ final class Repository {
 			$columns['content_size'] = max( 0, (int) $data['content_size'] );
 			$formats[]               = '%d';
 		}
+		if ( isset( $data['lines_added'] ) && null !== $data['lines_added'] ) {
+			$columns['lines_added'] = max( 0, (int) $data['lines_added'] );
+			$formats[]              = '%d';
+		}
+		if ( isset( $data['lines_removed'] ) && null !== $data['lines_removed'] ) {
+			$columns['lines_removed'] = max( 0, (int) $data['lines_removed'] );
+			$formats[]                = '%d';
+		}
+		if ( isset( $data['lines_changed'] ) && null !== $data['lines_changed'] ) {
+			$columns['lines_changed'] = max( 0, (int) $data['lines_changed'] );
+			$formats[]                = '%d';
+		}
 		if ( isset( $data['restored_from_id'] ) && null !== $data['restored_from_id'] ) {
 			$columns['restored_from_id'] = (int) $data['restored_from_id'];
 			$formats[]                   = '%d';
@@ -650,9 +664,10 @@ final class Repository {
 		$found = $wpdb->get_var(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
-				"SELECT 1 FROM `{$table}` WHERE theme_slug = %s AND source = %s LIMIT 1",
+				"SELECT 1 FROM `{$table}` WHERE theme_slug = %s AND source IN (%s, %s) LIMIT 1",
 				$theme_slug,
-				self::SOURCE_SCAN
+				self::SOURCE_SCAN,
+				self::SOURCE_THEME_UPDATE
 			)
 		);
 
@@ -770,6 +785,16 @@ final class Repository {
 		$per_page = max( 1, min( 100, (int) ( $filters['per_page'] ?? 20 ) ) );
 		$offset   = ( $page - 1 ) * $per_page;
 
+		$orderby   = isset( $filters['orderby'] ) && is_string( $filters['orderby'] ) ? $filters['orderby'] : 'created_at';
+		$order_raw = isset( $filters['order'] ) && is_string( $filters['order'] ) ? strtolower( $filters['order'] ) : 'desc';
+		$order_sql = 'asc' === $order_raw ? 'ASC' : 'DESC';
+
+		$order_by_sql = match ( $orderby ) {
+			'lines_changed' => "CASE WHEN lines_changed IS NULL THEN 1 ELSE 0 END ASC, lines_changed {$order_sql}, id DESC",
+			'content_size'  => "CASE WHEN content_size IS NULL THEN 1 ELSE 0 END ASC, content_size {$order_sql}, id DESC",
+			default         => "created_at_utc {$order_sql}, id {$order_sql}",
+		};
+
 		$where_sql = implode( ' AND ', $where );
 
 		$count_sql = "SELECT COUNT(*) FROM `{$table}` WHERE {$where_sql}";
@@ -782,7 +807,7 @@ final class Repository {
 		$total = (int) $wpdb->get_var( $count_sql );
 
 		$list_params = array_merge( $params, array( $per_page, $offset ) );
-		$list_sql    = "SELECT * FROM `{$table}` WHERE {$where_sql} ORDER BY id DESC LIMIT %d OFFSET %d";
+		$list_sql    = "SELECT * FROM `{$table}` WHERE {$where_sql} ORDER BY {$order_by_sql} LIMIT %d OFFSET %d";
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built strictly from static clauses and placeholders.
 		$prepared_list_sql = $wpdb->prepare( $list_sql, $list_params );
 
@@ -826,7 +851,7 @@ final class Repository {
 	public function create_scan( string $trigger_type, array $target_themes, int $user_id = 0 ): ?int {
 		global $wpdb;
 
-		$trigger_type = in_array( $trigger_type, array( 'manual', 'cron' ), true ) ? $trigger_type : 'manual';
+		$trigger_type = in_array( $trigger_type, array( 'manual', 'cron', 'theme_update' ), true ) ? $trigger_type : 'manual';
 		$table        = Installer::get_scans_table();
 		$encoded      = wp_json_encode( array_values( $target_themes ) );
 
@@ -1226,6 +1251,437 @@ final class Repository {
 	}
 
 	/**
+	 * Returns estimated database and snapshot storage statistics for DiffTrace tables.
+	 *
+	 * @return array{
+	 *     revisions_count: int,
+	 *     change_revisions_count: int,
+	 *     snapshots_count: int,
+	 *     scans_count: int,
+	 *     snapshots_stored_bytes: int,
+	 *     snapshots_original_bytes: int,
+	 *     db_estimated_bytes: ?int
+	 * }
+	 */
+	public function get_storage_stats(): array {
+		global $wpdb;
+
+		$revisions_table = Installer::get_revisions_table();
+		$snapshots_table = Installer::get_snapshots_table();
+		$scans_table     = Installer::get_scans_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
+		$rev_counts = $wpdb->get_row(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
+				"SELECT COUNT(*) AS total_count, SUM(CASE WHEN event_type <> %s THEN 1 ELSE 0 END) AS change_count FROM `{$revisions_table}`",
+				self::EVENT_BASELINE
+			),
+			ARRAY_A
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
+		$snap_stats = $wpdb->get_row(
+			"SELECT COUNT(*) AS total_count, COALESCE(SUM(stored_size), 0) AS stored_bytes, COALESCE(SUM(original_size), 0) AS original_bytes FROM `{$snapshots_table}`",
+			ARRAY_A
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
+		$scans_count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$scans_table}`" );
+
+		$db_estimated_bytes = null;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read-only table status estimate.
+		$status_rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SHOW TABLE STATUS WHERE Name IN (%s, %s, %s)',
+				$revisions_table,
+				$snapshots_table,
+				$scans_table
+			),
+			ARRAY_A
+		);
+
+		if ( is_array( $status_rows ) && ! empty( $status_rows ) ) {
+			$sum = 0;
+			foreach ( $status_rows as $s_row ) {
+				if ( ! is_array( $s_row ) ) {
+					continue;
+				}
+				$data_len  = isset( $s_row['Data_length'] ) ? (int) $s_row['Data_length'] : (int) ( $s_row['data_length'] ?? 0 );
+				$index_len = isset( $s_row['Index_length'] ) ? (int) $s_row['Index_length'] : (int) ( $s_row['index_length'] ?? 0 );
+				$sum      += max( 0, $data_len ) + max( 0, $index_len );
+			}
+			$db_estimated_bytes = $sum;
+		}
+
+		return array(
+			'revisions_count'          => is_array( $rev_counts ) ? (int) ( $rev_counts['total_count'] ?? 0 ) : 0,
+			'change_revisions_count'   => is_array( $rev_counts ) ? (int) ( $rev_counts['change_count'] ?? 0 ) : 0,
+			'snapshots_count'          => is_array( $snap_stats ) ? (int) ( $snap_stats['total_count'] ?? 0 ) : 0,
+			'scans_count'              => max( 0, $scans_count ),
+			'snapshots_stored_bytes'   => is_array( $snap_stats ) ? max( 0, (int) ( $snap_stats['stored_bytes'] ?? 0 ) ) : 0,
+			'snapshots_original_bytes' => is_array( $snap_stats ) ? max( 0, (int) ( $snap_stats['original_bytes'] ?? 0 ) ) : 0,
+			'db_estimated_bytes'       => $db_estimated_bytes,
+		);
+	}
+
+	/**
+	 * Identifies which of the given revision IDs are the latest (protected baseline) record for their file.
+	 *
+	 * Protecting each file's newest revision prevents false re-detection on subsequent scans.
+	 *
+	 * @param list<int> $revision_ids Revision IDs to check.
+	 * @return array<int, true> Map of protected revision ID => true.
+	 */
+	public function get_protected_latest_ids_for_revisions( array $revision_ids ): array {
+		global $wpdb;
+
+		$clean_ids = array_values( array_unique( array_filter( array_map( 'intval', $revision_ids ), static fn ( int $id ): bool => $id > 0 ) ) );
+		if ( empty( $clean_ids ) ) {
+			return array();
+		}
+
+		$table        = Installer::get_revisions_table();
+		$placeholders = implode( ',', array_fill( 0, count( $clean_ids ), '%d' ) );
+
+		// Find any ID among $clean_ids that has no newer revision for the same (theme_slug, path_hash).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table lookup.
+		$protected = $wpdb->get_col(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Controlled table name and dynamic integer placeholders.
+				"SELECT r.id
+				FROM `{$table}` AS r
+				WHERE r.id IN ({$placeholders})
+					AND NOT EXISTS (
+						SELECT 1
+						FROM `{$table}` AS newer
+						WHERE newer.theme_slug = r.theme_slug
+							AND newer.path_hash = r.path_hash
+							AND newer.id > r.id
+					)",
+				$clean_ids
+			)
+		);
+
+		$map = array();
+		if ( is_array( $protected ) ) {
+			foreach ( $protected as $pid ) {
+				$int_id = (int) $pid;
+				if ( $int_id > 0 ) {
+					$map[ $int_id ] = true;
+				}
+			}
+		}
+
+		return $map;
+	}
+
+	/**
+	 * Safely deletes specific revision rows from the database while protecting each file's latest baseline.
+	 *
+	 * Never touches theme files on disk. Immediately removes snapshots that become unreferenced.
+	 *
+	 * @param list<int> $revision_ids Revision IDs requested for deletion.
+	 * @return array{deleted: int, skipped_protected: int, snapshots_deleted: int}
+	 */
+	public function delete_revisions( array $revision_ids ): array {
+		global $wpdb;
+
+		$clean_ids = array_values( array_unique( array_filter( array_map( 'intval', $revision_ids ), static fn ( int $id ): bool => $id > 0 ) ) );
+		if ( empty( $clean_ids ) ) {
+			return array(
+				'deleted'           => 0,
+				'skipped_protected' => 0,
+				'snapshots_deleted' => 0,
+			);
+		}
+
+		$protected_map     = $this->get_protected_latest_ids_for_revisions( $clean_ids );
+		$deletable_ids     = array();
+		$skipped_protected = 0;
+
+		foreach ( $clean_ids as $id ) {
+			if ( isset( $protected_map[ $id ] ) ) {
+				++$skipped_protected;
+			} else {
+				$deletable_ids[] = $id;
+			}
+		}
+
+		if ( empty( $deletable_ids ) ) {
+			return array(
+				'deleted'           => 0,
+				'skipped_protected' => $skipped_protected,
+				'snapshots_deleted' => 0,
+			);
+		}
+
+		$table         = Installer::get_revisions_table();
+		$total_deleted = 0;
+
+		foreach ( array_chunk( $deletable_ids, self::PRUNE_CHUNK_SIZE ) as $chunk ) {
+			$placeholders = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table delete.
+			$deleted = $wpdb->query(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Controlled table name and dynamic integer placeholders.
+					"DELETE FROM `{$table}` WHERE id IN ({$placeholders})",
+					$chunk
+				)
+			);
+			if ( false !== $deleted ) {
+				$total_deleted += (int) $deleted;
+			}
+		}
+
+		$snapshots_deleted = $total_deleted > 0 ? $this->prune_orphan_snapshots() : 0;
+
+		return array(
+			'deleted'           => $total_deleted,
+			'skipped_protected' => $skipped_protected,
+			'snapshots_deleted' => $snapshots_deleted,
+		);
+	}
+
+	/**
+	 * Deletes all past revisions across every file while preserving each file's latest baseline revision.
+	 *
+	 * Also removes newly orphaned snapshots and old unreferenced scan records (keeping the latest scan record).
+	 * Never modifies theme files on disk.
+	 *
+	 * @return array{revisions_deleted: int, snapshots_deleted: int, scans_deleted: int}
+	 */
+	public function purge_old_revisions_keep_latest(): array {
+		global $wpdb;
+
+		$table         = Installer::get_revisions_table();
+		$total_deleted = 0;
+
+		while ( true ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table maintenance.
+			$ids = $wpdb->get_col(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
+					"SELECT r.id
+					FROM `{$table}` AS r
+					LEFT JOIN (
+						SELECT theme_slug, path_hash, MAX(id) AS max_id
+						FROM `{$table}`
+						GROUP BY theme_slug, path_hash
+					) AS latest ON r.id = latest.max_id
+					WHERE latest.max_id IS NULL
+					ORDER BY r.id ASC
+					LIMIT %d",
+					self::PRUNE_CHUNK_SIZE
+				)
+			);
+
+			if ( ! is_array( $ids ) || empty( $ids ) ) {
+				break;
+			}
+
+			$int_ids      = array_map( 'intval', $ids );
+			$placeholders = implode( ',', array_fill( 0, count( $int_ids ), '%d' ) );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table maintenance.
+			$deleted = $wpdb->query(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Controlled table name and dynamic integer placeholders.
+					"DELETE FROM `{$table}` WHERE id IN ({$placeholders})",
+					$int_ids
+				)
+			);
+
+			if ( false === $deleted || 0 === $deleted ) {
+				break;
+			}
+
+			$total_deleted += (int) $deleted;
+
+			if ( count( $int_ids ) < self::PRUNE_CHUNK_SIZE ) {
+				break;
+			}
+		}
+
+		$snapshots_deleted = $this->prune_orphan_snapshots();
+		$scans_deleted     = $this->prune_old_scans( gmdate( 'Y-m-d H:i:s', time() + 60 ), 1 );
+
+		return array(
+			'revisions_deleted' => $total_deleted,
+			'snapshots_deleted' => $snapshots_deleted,
+			'scans_deleted'     => $scans_deleted,
+		);
+	}
+
+	/**
+	 * Updates cached line change counts for a single revision row.
+	 *
+	 * @param int      $revision_id   Revision ID.
+	 * @param int|null $lines_added   Added line count.
+	 * @param int|null $lines_removed Removed line count.
+	 * @param int|null $lines_changed Total changed line count.
+	 * @return bool
+	 */
+	public function update_revision_line_stats( int $revision_id, ?int $lines_added, ?int $lines_removed, ?int $lines_changed ): bool {
+		global $wpdb;
+
+		if ( $revision_id <= 0 || null === $lines_added || null === $lines_removed || null === $lines_changed ) {
+			return false;
+		}
+
+		$table = Installer::get_revisions_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table update.
+		$updated = $wpdb->update(
+			$table,
+			array(
+				'lines_added'   => max( 0, $lines_added ),
+				'lines_removed' => max( 0, $lines_removed ),
+				'lines_changed' => max( 0, $lines_changed ),
+			),
+			array( 'id' => $revision_id ),
+			array( '%d', '%d', '%d' ),
+			array( '%d' )
+		);
+
+		return false !== $updated;
+	}
+
+	/**
+	 * Backfills missing line change statistics for historical non-baseline text revisions in bounded chunks.
+	 *
+	 * @param int   $after_id            Cursor revision ID already processed.
+	 * @param int   $batch_limit         Maximum revisions to inspect per call.
+	 * @param float $time_budget_seconds Maximum wall-clock seconds per call.
+	 * @return array{processed: int, updated: int, last_id: int, done: bool}
+	 */
+	public function backfill_missing_line_stats( int $after_id = 0, int $batch_limit = 100, float $time_budget_seconds = 4.0 ): array {
+		global $wpdb;
+
+		$batch_limit = max( 1, min( 500, $batch_limit ) );
+		$table       = Installer::get_revisions_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table maintenance.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Controlled table name.
+				"SELECT *
+				FROM `{$table}`
+				WHERE id > %d
+					AND event_type <> %s
+					AND is_binary = 0
+					AND storage_status <> %s
+					AND lines_changed IS NULL
+				ORDER BY id ASC
+				LIMIT %d",
+				max( 0, $after_id ),
+				self::EVENT_BASELINE,
+				self::STATUS_TOO_LARGE,
+				$batch_limit
+			),
+			ARRAY_A
+		);
+
+		if ( ! is_array( $rows ) || empty( $rows ) ) {
+			return array(
+				'processed' => 0,
+				'updated'   => 0,
+				'last_id'   => max( 0, $after_id ),
+				'done'      => true,
+			);
+		}
+
+		$started_at = microtime( true );
+		$processed  = 0;
+		$updated    = 0;
+		$last_id    = max( 0, $after_id );
+		$timed_out  = false;
+
+		foreach ( $rows as $raw_row ) {
+			if ( $processed > 0 && ( microtime( true ) - $started_at ) >= $time_budget_seconds ) {
+				$timed_out = true;
+				break;
+			}
+
+			$rev     = $this->hydrate_revision( $raw_row );
+			$rev_id  = (int) $rev['id'];
+			$last_id = $rev_id;
+			++$processed;
+
+			$stats = $this->compute_stats_for_existing_revision( $rev );
+			if ( null !== $stats['lines_changed'] ) {
+				if ( $this->update_revision_line_stats( $rev_id, $stats['lines_added'], $stats['lines_removed'], $stats['lines_changed'] ) ) {
+					++$updated;
+				}
+			}
+		}
+
+		$done = ! $timed_out && count( $rows ) < $batch_limit;
+
+		return array(
+			'processed' => $processed,
+			'updated'   => $updated,
+			'last_id'   => $last_id,
+			'done'      => $done,
+		);
+	}
+
+	/**
+	 * Computes line change stats for an already-persisted revision against its preceding revision.
+	 *
+	 * @param array<string, mixed> $rev Hydrated revision row.
+	 * @return array{lines_added: ?int, lines_removed: ?int, lines_changed: ?int}
+	 */
+	private function compute_stats_for_existing_revision( array $rev ): array {
+		$empty = array(
+			'lines_added'   => null,
+			'lines_removed' => null,
+			'lines_changed' => null,
+		);
+
+		if ( self::EVENT_BASELINE === $rev['event_type'] || ! empty( $rev['is_binary'] ) || self::STATUS_TOO_LARGE === $rev['storage_status'] ) {
+			return $empty;
+		}
+
+		$right_text = null;
+		if ( self::STATUS_STORED === $rev['storage_status'] ) {
+			$snap_id = (int) ( $rev['snapshot_id'] ?? 0 );
+			$snap    = $this->get_snapshot_content( $snap_id, is_string( $rev['content_hash'] ) ? $rev['content_hash'] : null );
+			if ( ! $snap['ok'] ) {
+				return $empty;
+			}
+			$right_text = (string) $snap['content'];
+		} elseif ( self::STATUS_DELETED !== $rev['storage_status'] ) {
+			return $empty;
+		}
+
+		$prev = $this->get_previous_revision(
+			(string) $rev['theme_slug'],
+			(string) $rev['relative_path'],
+			(int) $rev['id']
+		);
+
+		$left_text = null;
+		if ( is_array( $prev ) && self::STATUS_DELETED !== $prev['storage_status'] ) {
+			if ( ! empty( $prev['is_binary'] ) || self::STATUS_TOO_LARGE === $prev['storage_status'] ) {
+				return $empty;
+			}
+			if ( self::STATUS_STORED === $prev['storage_status'] ) {
+				$prev_snap = $this->get_snapshot_content(
+					(int) ( $prev['snapshot_id'] ?? 0 ),
+					is_string( $prev['content_hash'] ) ? $prev['content_hash'] : null
+				);
+				if ( ! $prev_snap['ok'] ) {
+					return $empty;
+				}
+				$left_text = (string) $prev_snap['content'];
+			}
+		}
+
+		return Diff_Service::calculate_line_change_stats( $left_text, $right_text );
+	}
+
+	/**
 	 * Casts database revision row values to strict PHP types.
 	 *
 	 * @param array<string, mixed> $row Raw DB row.
@@ -1243,6 +1699,9 @@ final class Repository {
 			'snapshot_id'      => null === $row['snapshot_id'] ? null : (int) $row['snapshot_id'],
 			'content_hash'     => null === $row['content_hash'] ? null : (string) $row['content_hash'],
 			'content_size'     => null === $row['content_size'] ? null : (int) $row['content_size'],
+			'lines_added'      => array_key_exists( 'lines_added', $row ) && null !== $row['lines_added'] ? (int) $row['lines_added'] : null,
+			'lines_removed'    => array_key_exists( 'lines_removed', $row ) && null !== $row['lines_removed'] ? (int) $row['lines_removed'] : null,
+			'lines_changed'    => array_key_exists( 'lines_changed', $row ) && null !== $row['lines_changed'] ? (int) $row['lines_changed'] : null,
 			'is_binary'        => (bool) ( (int) $row['is_binary'] ),
 			'restored_from_id' => null === $row['restored_from_id'] ? null : (int) $row['restored_from_id'],
 			'status_note'      => null === $row['status_note'] ? null : (string) $row['status_note'],
